@@ -2,6 +2,8 @@
 
 Java library for backend services that call OAuth-protected external APIs (DocuSign, Salesforce, Jira, ...): it gets and caches access tokens per service and tenant and makes the request.
 
+> **New to oauth-service-client?** [The guide](docs/guide.md) walks through everything an app needs: which version, a first call, describing a service, grants and client authentication, answers and errors, timeouts and limits, and a ready-to-use `ClientInfo` for DocuSign, Salesforce, Entra ID, Okta, Auth0, Jira, Vertex and Oracle Integration.
+
 ## Install
 
 The library comes in two flavors with the same API. Pick the one for the Java version your app runs on:
@@ -142,6 +144,7 @@ Every answer comes back as a `ServiceResponse`, whatever its status: check `getS
 
 ## Documentation
 
+- [The guide](docs/guide.md): using the library step by step, with a `ClientInfo` for each example service.
 - [How the library works](docs/library-overview.md) ([HTML with diagrams](docs/library-overview.html)): grants, client authentication, the token cache, retries, errors and a `ClientInfo` for each example service.
 - [Example services](docs/services.md): what each vendor needs, with sources.
 - [Changelog](CHANGELOG.md): what each version holds, and the known limitations.

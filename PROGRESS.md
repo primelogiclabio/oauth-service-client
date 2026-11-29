@@ -3,7 +3,7 @@
 Goal: Java library that makes outbound calls to OAuth-protected external services (e.g. DocuSign, Salesforce, Jira, Vertex payroll, Entra ID apps, Okta apps, Auth0, Oracle Integration (OIC)) for backend code: the caller passes client info (per service and tenant, or global) and the endpoint and payload; the library gets the token, cached per (service, tenant, user, scopes) until shortly before it expires, and makes the request. Basic first (token requests, public API, outbound requests, tests, README), then features on top.
 
 ## Current focus
-- (none)
+- Usage guide, as mailroom has: docs/guide.md in this repo (linked from the README), and its HTML (generate-docs skill) in ../guide-docs/oauth-service-client/ with a topics.txt entry, published at /docs/guides/; public, so nothing personal or internal (the guide-docs README's rules)
 
 ## Next
 - [ ] Vendor add-on libraries (DocuSign, Salesforce, Jira, Vertex, Entra ID, Okta, Auth0, OIC) on top of the base client, laid out like mailroom, after the core is done; settle repos or modules first (each ships as X.Y.Z and X.Y.Z-jdk8, like the core); Salesforce: introspection (RFC 7662) for tokens with no expiry, groundwork package-private in the core (introspectionUrl, AccessToken.withExpiryFrom), paused 2026-11-22; its introspect endpoint takes client_id and client_secret, so check Salesforce accepts a secret with the JWT bearer token request
@@ -57,4 +57,4 @@ Goal: Java library that makes outbound calls to OAuth-protected external service
 - Release tags deploy with a Reposilite token (oauth-service-client-ci, rw on /releases/io/primelogiclab/oauth-service-client/) in the REPO_TOKEN_NAME/REPO_TOKEN_SECRET secrets (set 2026-11-27, first used for 1.1.0); an upload refused with 403 Forbidden on its first file means the token logged in but may not write there: fix its route and access in the dashboard, then rerun the failed jobs (gh run rerun --failed), as nothing was uploaded; Reposilite uploads aren't atomic and refuse redeploys, so delete a broken upload's files in the dashboard before re-running; 10 failed logins block the runner for 5 minutes
 
 ## Related
-- (none)
+- `../guide-docs`: oauth-service-client/oauth-service-client-guide.html (the guide's HTML) and topics.txt; update it whenever docs/guide.md changes, through that repo's PRs

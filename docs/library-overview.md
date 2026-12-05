@@ -60,6 +60,29 @@ Your service --(ClientInfo)--> OAuthServiceClient ------- Bearer token, TLS ----
 
 Everything below `OAuthServiceClient` is package-private, so the public surface stays small. Service calls go through the same `HttpExecutor` and transport as token requests.
 
+**Parts**
+
+- **Your service** (builds ClientInfo): Your backend. You describe each service and tenant once in a `ClientInfo`; the library gets the access token, keeps it until shortly before it expires, attaches it and makes the request.
+- **OAuthServiceClient** (initialize · get/post/put/delete): Public. The entry point: `initialize`, the calls, `token()`, `close`.
+- **Service API** (any answer comes back): One of the external services your backend calls (DocuSign, Salesforce, Jira, …). The call goes with the token attached, and every answer comes back as a `ServiceResponse`, whatever its status.
+- **TokenCache** (per service, tenant, scope set): Package-private. Reuse, renewal, one renewal per key, eviction.
+- **JwtAssertion, Jws** (RS/PS256, ES256/384/512): Package-private. Signed JWTs for the JWT bearer grant and `private_key_jwt`.
+- **TokenClient** (form + client authentication): Package-private (a `TokenFetcher`). Builds and sends the token request, reads the answer.
+- **Tls** (client certificate (mTLS)): Package-private. The TLS socket factory for a client certificate.
+- **HttpExecutor → transport** (https only, safe retries, deadline): Package-private: `HttpExecutor` and `UrlConnectionTransport`. Retries and the overall deadline; HTTP over the JDK's `HttpURLConnection`, with kept-alive connections. Service calls go through the same executor and transport as token requests.
+- **Token endpoint** (the vendor's /token): Every token request is a POST with `Content-Type: application/x-www-form-urlencoded; charset=UTF-8` and `Accept: application/json`.
+
+**Walk through: One token**
+
+1. A call on `OAuthServiceClient` (or `token()`) asks the cache for a token with the `ClientInfo` and, optionally, the request's scopes.
+2. The cache works out the scope set (the caller's, else the `ClientInfo` defaults) and looks up (service, tenant, user, scope set). A token is reused if the settings that shape it still match and it isn't within 5 minutes of expiry.
+3. Otherwise one thread claims the renewal; other threads either keep using the current token if it hasn't expired yet, or wait and share the result.
+4. `TokenClient` builds the form for the grant, adds client authentication and signs any assertion with a fresh `jti`.
+5. `HttpExecutor` checks the URL is https and the headers are clean, then sends, with the client certificate if one is set. It resends only when the server certainly didn't process the request.
+6. The answer is parsed (JSON, or form-encoded), checked, and turned into an `AccessToken` whose expiry comes from the JWT's `exp` or from `expires_in`.
+7. The cache stores it and hands it to every waiting thread. If the request failed but the old token hasn't expired, the old token is used and the failure logged.
+8. The call goes to the service with the token attached, and every answer comes back, whatever its status.
+
 | Class | Visibility | Job |
 |---|---|---|
 | `OAuthServiceClient` | public | The entry point: `initialize`, the calls, `token()`, `close`. |
@@ -163,6 +186,16 @@ client certificate set? ----------------------yes--> mutual TLS + client_id
 ```
 
 With the JWT bearer grant the signing key signs the grant's assertion, so a secret, if set, authenticates the client (Oracle Identity, Keycloak). A client certificate is presented in the TLS handshake whenever it is set, even when a secret or key authenticates, so certificate-bound tokens work.
+
+**Parts**
+
+- **signing key set, and grant isn't JWT bearer?**: Checked first. With the JWT bearer grant the signing key signs the grant's assertion, so a secret, if set, authenticates the client (Oracle Identity, Keycloak).
+- **private_key_jwt**: Adds `client_id`, `client_assertion_type`, `client_assertion`: a JWT signed with the `signingKey`.
+- **client secret set?**: `clientSecret`: sent in a Basic header by default, in the form when `clientSecretInBody(true)`.
+- **Basic header, or form with clientSecretInBody**: Basic: header `Authorization: Basic base64(urlencode(client_id) ":" urlencode(secret))`, as RFC 6749 §2.3.1 says. Secret in the form: `client_id`, `client_secret`.
+- **client certificate set?**: `clientCertificate`: a `ClientKey` with a certificate. It is presented in the TLS handshake whenever it is set, even when a secret or key authenticates, so certificate-bound tokens work.
+- **mutual TLS + client_id**: Adds `client_id`; the certificate goes in the handshake.
+- **none: client_id, or nothing with JWT bearer**: Adds `client_id`, except with JWT bearer, which sends only `grant_type` and `assertion` (as DocuSign and Salesforce document).
 
 ## What goes on the wire
 
@@ -426,3 +459,7 @@ ClientInfo.global("bank")
 - [Keycloak: JWT Authorization Grant](https://www.keycloak.org/securing-apps/jwt-authorization-grant), used by the live check
 
 *Describes the code as of 1.1.0 (November 2026).*
+
+---
+
+*Generated on 2026-12-05 with generate-docs 0.7.1*

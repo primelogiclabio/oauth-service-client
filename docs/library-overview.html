@@ -4,50 +4,71 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>oauth-service-client: how the library works</title>
+<meta name="generator" content="generate-docs 0.7.1">
 <script data-doc>
   var THEME_KEY = 'oauth-service-client-overview-theme';
   var darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
-  var hostTheme = document.documentElement.getAttribute('data-theme');
-  function savedTheme() { try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } }
-  function applyTheme() {
-    var t = savedTheme() || hostTheme;
-    if (t) { document.documentElement.setAttribute('data-theme', t); } else { document.documentElement.removeAttribute('data-theme'); }
-  }
+  function savedTheme() { try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } } // 'light' | 'dark' | null (= system)
+  function applyTheme() { var t = savedTheme(); document.documentElement.setAttribute('data-theme', t || (darkMQ.matches ? 'dark' : 'light')); }
   applyTheme();
+  // accent colour: the reader's saved pick, or the doc's default
+  var ACCENT_KEY = 'oauth-service-client-overview-accent', ACCENT_DEFAULT = 'teal', ACCENTS = ['blue', 'teal', 'green', 'purple', 'orange', 'pink'];
+  function savedAccent() { try { var a = localStorage.getItem(ACCENT_KEY); return ACCENTS.indexOf(a) >= 0 ? a : null; } catch (e) { return null; } }
+  document.documentElement.setAttribute('data-accent', savedAccent() || ACCENT_DEFAULT);
 </script>
 <style>
 /* Plan: same spec-sheet look as the project's other docs, system fonts only (works offline).
-   Teal for structure, amber for tokens and credentials, dashed outlines for what isn't built yet. */
+   Teal accent by default (the reader can pick another), amber for tokens and credentials. */
 :root{
   color-scheme:light;
   --bg:#f4f6f9; --surface:#ffffff; --fg:#17202c; --muted:#596578; --line:#d8dde6; --line-strong:#b6bfcc;
-  --accent:#0a6a73; --token:#a35d06; --code-bg:#ecf0f5; --shadow:rgba(16,24,40,.12);
+  --token:#a35d06; --code-bg:#ecf0f5; --shadow:rgba(16,24,40,.12);
   --ok:#1d7a3a; --todo:#8a5a00;
   --display:"Bahnschrift","Segoe UI Semibold","Segoe UI",system-ui,-apple-system,sans-serif;
   --body:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   --mono:"Cascadia Mono",Consolas,ui-monospace,"SF Mono",monospace;
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    color-scheme:dark;
-    --bg:#10151c; --surface:#171f29; --fg:#e3e8ef; --muted:#9aa5b5; --line:#28323f; --line-strong:#3a4656;
-    --accent:#52b9c1; --token:#e3a84f; --code-bg:#1d2632; --shadow:rgba(0,0,0,.5); --ok:#5fc27e; --todo:#e3b04f;
-  }
-}
-:root[data-theme="dark"]{
+[data-theme="dark"]{
   color-scheme:dark;
   --bg:#10151c; --surface:#171f29; --fg:#e3e8ef; --muted:#9aa5b5; --line:#28323f; --line-strong:#3a4656;
-  --accent:#52b9c1; --token:#e3a84f; --code-bg:#1d2632; --shadow:rgba(0,0,0,.5); --ok:#5fc27e; --todo:#e3b04f;
+  --token:#e3a84f; --code-bg:#1d2632; --shadow:rgba(0,0,0,.5); --ok:#5fc27e; --todo:#e3b04f;
 }
+/* accent colour: on <html> (set by the head script) and on each swatch, so a swatch shows its own colour */
+[data-accent="blue"]{--accent:#2556c4}
+[data-accent="teal"]{--accent:#0f6e6e}
+[data-accent="green"]{--accent:#27702b}
+[data-accent="purple"]{--accent:#6d3fc0}
+[data-accent="orange"]{--accent:#a84a08}
+[data-accent="pink"]{--accent:#be185d}
+@media screen{
+  [data-theme="dark"][data-accent="blue"], [data-theme="dark"] [data-accent="blue"]{--accent:#86a8ff}
+  [data-theme="dark"][data-accent="teal"], [data-theme="dark"] [data-accent="teal"]{--accent:#5cc8c0}
+  [data-theme="dark"][data-accent="green"], [data-theme="dark"] [data-accent="green"]{--accent:#7bd389}
+  [data-theme="dark"][data-accent="purple"], [data-theme="dark"] [data-accent="purple"]{--accent:#b69cff}
+  [data-theme="dark"][data-accent="orange"], [data-theme="dark"] [data-accent="orange"]{--accent:#f5a35c}
+  [data-theme="dark"][data-accent="pink"], [data-theme="dark"] [data-accent="pink"]{--accent:#f48fb8}
+}
+:root{--accent-soft:color-mix(in srgb, var(--accent) 12%, var(--bg))}
+.theme-tools{display:flex; flex-wrap:wrap; align-items:center; gap:12px}
+.accent-pick{display:flex; gap:6px}
+.swatch{width:20px; height:20px; padding:0; border-radius:50%; border:1px solid var(--line-strong); background:var(--accent); cursor:pointer}
+.swatch[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg), 0 0 0 4px var(--fg)}
+.swatch:focus-visible{outline:2px solid var(--fg); outline-offset:4px}
+
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0; padding:32px 16px 64px; background:var(--bg); color:var(--fg); font:16px/1.6 var(--body)}
 a{color:var(--accent)}
 a:focus-visible, button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
-h1,h2,h3{font-family:var(--display); line-height:1.2; text-wrap:balance; margin:0; font-weight:600}
-h1{font-size:2.1rem}
-h2{font-size:1.55rem; margin:56px 0 14px; padding-top:18px; border-top:1px solid var(--line)}
-h3{font-size:1.18rem; margin:32px 0 10px}
+h1,h2,h3,h4{font-family:var(--display); text-wrap:balance; margin:0; font-weight:600}
+h1{font-size:2.1rem; line-height:1.2}
+/* section headings: each section opens with a tinted banner, parts in the accent with a rule under them */
+main h2{margin:56px 0 16px; padding:12px 18px; font-size:1.4rem; line-height:1.3; letter-spacing:-.005em;
+  background:color-mix(in srgb, var(--accent) 26%, var(--bg)); border-left:6px solid var(--accent); border-radius:0 10px 10px 0;
+  -webkit-print-color-adjust:exact; print-color-adjust:exact} /* the band prints too */
+main h3{margin:32px 0 10px; padding-bottom:6px; font-size:1.15rem; line-height:1.35; color:var(--accent); border-bottom:1px solid var(--line)}
+main h4{margin:20px 0 6px; font-size:.8rem; letter-spacing:.07em; text-transform:uppercase; color:var(--muted)}
+main h2 + h3{margin-top:20px} /* a part right under its banner */
 p, ul, ol{max-width:70ch}
 p{margin:0 0 14px}
 ul, ol{padding-left:1.3em; margin:0 0 14px}
@@ -64,67 +85,162 @@ header.top .lede{color:var(--muted); font-size:1.06rem; margin:10px 0 0; max-wid
 .theme-btn{font:inherit; font-size:.85rem; padding:6px 14px; border-radius:999px; border:1px solid var(--line-strong); background:var(--surface); color:var(--fg); cursor:pointer; white-space:nowrap}
 .callout{border-left:3px solid var(--accent); background:var(--surface); padding:12px 16px; border-radius:0 8px 8px 0; margin:0 0 18px; max-width:70ch}
 .callout p:last-child{margin-bottom:0}
-.table-wrap{overflow-x:auto; margin:0 0 18px; border:1px solid var(--line); border-radius:8px; background:var(--surface)}
+
+/* tables: each sits in a box that scrolls sideways when the table is wider than the screen */
+.table-scroll{max-width:100%; overflow-x:auto; margin:0 0 18px; border:1px solid var(--line); border-radius:8px; background:var(--surface)}
+.table-scroll > table{margin:0}
 table{border-collapse:collapse; width:100%; font-size:.92rem}
 th, td{text-align:left; vertical-align:top; padding:9px 12px; border-bottom:1px solid var(--line)}
-th{font-family:var(--display); font-weight:600; font-size:.95rem; background:var(--code-bg)}
-tr:last-child td{border-bottom:0}
-td code{white-space:nowrap}
+thead th{font-family:var(--display); font-weight:600; font-size:.95rem; background:var(--code-bg)}
+tbody th{font-weight:inherit}
+tbody tr:last-child > *{border-bottom:0}
+td code, tbody th code{white-space:nowrap}
+/* screen only: the tint is an inset shadow over the cell's own background, so striped rows keep their stripes and no background rule can hide it */
+@media screen{
+  main table .hl-row, main table .hl-col{--hl:color-mix(in srgb, var(--accent) 9%, transparent); box-shadow:inset 0 0 0 100vmax var(--hl)}
+  main table .hl-cross{--hl:color-mix(in srgb, var(--accent) 20%, transparent)}
+  [data-theme="dark"] main table .hl-row, [data-theme="dark"] main table .hl-col{--hl:color-mix(in srgb, var(--accent) 14%, transparent)}
+  [data-theme="dark"] main table .hl-cross{--hl:color-mix(in srgb, var(--accent) 28%, transparent)}
+  main table th.hl-row, main table th.hl-col{color:var(--accent)}
+  main table.hl-pinned .hl-cross{outline:2px solid var(--accent); outline-offset:-2px}
+}
 .pill{display:inline-block; font-size:.78rem; font-weight:600; padding:1px 9px; border-radius:999px; border:1px solid currentColor; white-space:nowrap}
 .pill.ok{color:var(--ok)} .pill.todo{color:var(--todo)} .pill.out{color:var(--muted)}
 figure{margin:0 0 22px}
-figure .canvas{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px; overflow-x:auto}
-figure svg{display:block; width:100%; min-width:620px; height:auto; color:var(--fg)}
 figcaption{color:var(--muted); font-size:.9rem; margin-top:8px; max-width:70ch}
-.dg text{fill:currentColor; font:12px var(--body)}
-.dg .t{font-family:var(--display); font-weight:600; font-size:13px}
-.dg .m{font-family:var(--mono); font-size:12px}
-.dg .s{fill:var(--muted); font-size:11px}
-.dg .box{fill:var(--surface); stroke:currentColor; stroke-width:1.2}
-.dg .plan{fill:none; stroke:var(--muted); stroke-width:1.2; stroke-dasharray:5 4}
-.dg .note{fill:var(--code-bg); stroke:var(--line-strong); stroke-width:1}
-.dg .zone{fill:none; stroke:var(--line-strong); stroke-dasharray:5 4}
-.dg .ln{fill:none; stroke:currentColor; stroke-width:1.4}
-.dg .dash{stroke-dasharray:5 4}
-.dg .tok{color:var(--token)}
-.dg .acc{color:var(--accent)}
-.dg .bar-acc{fill:var(--accent); opacity:.22}
-.dg .bar-tok{fill:var(--token); opacity:.35}
-footer{margin-top:56px; color:var(--muted); font-size:.85rem; border-top:1px solid var(--line); padding-top:14px}
+/* the token cache timeline: a static chart of one token's lifetime */
+.canvas{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px; overflow-x:auto}
+.canvas svg{display:block; width:100%; min-width:620px; height:auto; color:var(--fg)}
+svg.tl{overflow:visible} /* the first axis label sits half outside the viewBox */
+.tl text{fill:currentColor; font:12px var(--body)}
+.tl .t{font-family:var(--display); font-weight:600; font-size:13px}
+.tl .s{fill:var(--muted); font-size:11px}
+.tl .ln{fill:none; stroke:currentColor; stroke-width:1.4}
+.tl .tok{color:var(--token)}
+.tl .bar-acc{fill:var(--accent); opacity:.22}
+.tl .bar-tok{fill:var(--token); opacity:.35}
 
+/* interactive diagrams */
+.dg{margin:24px 0}
+.dg [hidden]{display:none !important}
+.dg > figcaption{margin:8px 0 0; font-size:.9rem; color:var(--muted)}
+.dg > .dg-links, .dg > .dg-groups{display:none} /* drawn in the picture */
+.dg-nodes, .dg-walks ol{margin:8px 0; padding-left:1.3em}
+.dg-nodes small{margin-left:.4em; color:var(--muted)}
+.dg-nodes p, .dg-walks p{margin:2px 0 8px}
+.dg-walks ol::before{content:attr(data-walk); display:block; margin:0 0 4px -1.3em; font-weight:650}
+/* once drawn, the lists stay for screen readers and print */
+@media screen{ .dg.is-live > .dg-nodes, .dg.is-live > .dg-walks{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap} }
+.dg-stage{--dg-halo:var(--surface); border:1px solid var(--line); border-radius:12px; background:var(--surface); overflow:hidden}
+.dg-bar{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:10px 14px; border-bottom:1px solid var(--line); font-size:.85rem; color:var(--muted)}
+.dg-bar button, .dg-conn button{font:inherit; cursor:pointer}
+.dg-bar button{padding:4px 12px; border-radius:999px; border:1px solid var(--line-strong); background:var(--bg); color:var(--fg)}
+.dg-bar button[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:var(--bg)}
+.dg-bar button[aria-disabled="true"]{opacity:.45; cursor:default}
+.dg-stepper{display:inline-flex; align-items:center; gap:8px; margin-left:auto}
+.dg-count{min-width:3.5em; text-align:center; font-variant-numeric:tabular-nums}
+.dg-tools{display:inline-flex; flex-wrap:wrap; gap:6px; margin-left:auto}
+.dg-svg.dg-still, .dg-svg.dg-still *{transition:none !important; animation:none !important}
+.dg-scroll{overflow-x:auto; padding:6px 0}
+.dg-svg{display:block; width:100%; height:auto; margin:0 auto}
+.dg-box{fill:var(--bg); stroke:var(--line-strong); stroke-width:1.5; transition:fill .15s, stroke .15s}
+.dg-node{cursor:pointer; outline:none; transition:opacity .15s}
+.dg-node.external .dg-box{stroke-dasharray:6 4}
+.dg-label{font-size:14px; font-weight:650; fill:var(--fg)}
+.dg-sub{font-size:12px; fill:var(--muted)}
+.dg-node:hover .dg-box, .dg-node.lit .dg-box{stroke:var(--accent)}
+.dg-node.on .dg-box{stroke:var(--accent); stroke-width:2.5; fill:var(--accent-soft)}
+.dg-node:focus-visible .dg-box{stroke:var(--fg); stroke-width:3}
+.dg-line{fill:none; stroke:var(--muted); stroke-width:1.5; transition:stroke .15s}
+.dg-edge.dashed .dg-line{stroke-dasharray:6 5}
+.dg-head{fill:var(--muted)}
+.dg-edge, .dg-elabel{transition:opacity .15s}
+.dg-elabel{font-size:12px; fill:var(--muted); paint-order:stroke; stroke:var(--dg-halo); stroke-width:5px; stroke-linejoin:round}
+.dg-group rect{fill:color-mix(in srgb, var(--fg) 3%, transparent); stroke:var(--line-strong); stroke-dasharray:4 4}
+.dg-group text{font-size:12px; font-weight:650; fill:var(--muted)}
+.dg-edge.lit .dg-line{stroke:var(--accent); stroke-width:2.5}
+.dg-edge.lit .dg-head{fill:var(--accent)}
+.dg-elabel.lit{fill:var(--accent); font-weight:650}
+.has-focus .dg-node:not(.lit), .has-focus .dg-edge:not(.lit), .has-focus .dg-elabel:not(.lit){opacity:.25}
+.dg-edge.flow .dg-line{stroke-dasharray:8 6; animation:dg-flow .9s linear infinite}
+.dg-edge.flow.rev .dg-line{animation-direction:reverse}
+@keyframes dg-flow{to{stroke-dashoffset:-14}}
+@media (prefers-reduced-motion:reduce){ .dg-edge.flow .dg-line{animation:none; stroke-dasharray:none} }
+.dg-panel{min-height:5.5em; padding:12px 16px; border-top:1px solid var(--line)}
+.dg-panel p{margin:0 0 6px}
+.dg-panel-title{font-weight:650}
+.dg-panel-sub{font-weight:400; color:var(--muted)}
+.dg-hint{color:var(--muted)}
+.dg-conn{display:flex; flex-wrap:wrap; gap:4px 16px; margin:8px 0 0; padding:0; list-style:none; font-size:.88rem; color:var(--muted)}
+.dg-conn button{padding:0; border:0; background:none; color:var(--accent); text-decoration:underline; text-underline-offset:2px}
+
+/* version stamp */
+.doc-stamp{margin:56px 0 0; padding-top:12px; border-top:1px solid var(--line); font-size:.78rem; color:var(--muted)}
+.doc-stamp p{margin:0 0 4px}
+
+/* jump-to-section menu */
 .sidenav ol{list-style:none; margin:0; padding:0}
 .sidenav a{display:block; padding:5px 12px; border-left:2px solid transparent; color:var(--muted); text-decoration:none; font-size:.9rem; line-height:1.35}
 .sidenav a:hover{color:var(--fg)}
-.sidenav a[aria-current="true"]{color:var(--accent); border-left-color:var(--accent); font-weight:600}
+.sidenav a[aria-current="true"]{color:var(--accent); border-left-color:var(--accent); font-weight:650}
+/* parts: indented under their section, which stays marked while one of its parts is active */
 .sidenav ol ol{margin:0 0 4px}
 .sidenav ol ol a{padding:3px 12px 3px 26px; font-size:.84rem}
-.sidenav li.in-path > a:not([aria-current="true"]){color:var(--fg); font-weight:600}
-.sidenav{position:sticky; top:0; z-index:20; margin:-32px -16px 24px; padding:8px 16px; background:var(--bg); border-bottom:1px solid var(--line)}
-.sidenav-title{display:none}
-.sidenav-btn{font:inherit; font-size:.9rem; font-weight:600; padding:6px 14px; border-radius:999px; border:1px solid var(--line-strong); background:var(--surface); color:var(--fg); cursor:pointer}
+.sidenav li.in-path > a:not([aria-current="true"]){color:var(--fg); font-weight:650}
+/* collapse-subs: parts show while the reader is in the section (in-path) or after they open it (open); shut closes the current one */
+.sidenav.collapse-subs li:not(.in-path):not(.open) > ol, .sidenav.collapse-subs li.shut > ol{display:none}
+.sidenav li.has-parts{display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:start}
+.sidenav li.has-parts > ol{grid-column:1 / -1}
+.sub-toggle{display:grid; place-items:center; width:32px; height:32px; margin:0 4px 0 0; padding:0; border:0; border-radius:6px; background:none; color:var(--muted); cursor:pointer}
+.sub-toggle:hover{background:var(--accent-soft); color:var(--fg)}
+.sub-toggle:focus-visible{outline:2px solid var(--accent); outline-offset:1px}
+.sub-toggle::before{content:""; width:6px; height:6px; margin-left:-3px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(-45deg); transition:transform .15s} /* a chevron pointing right */
+.sub-toggle[aria-expanded="true"]::before{margin:-3px 0 0; transform:rotate(45deg)} /* pointing down */
+@media (prefers-reduced-motion:reduce){ .sub-toggle::before{transition:none} }
+/* narrow: sticky top bar + drop-down */
+.sidenav{position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:12px; margin:-32px -16px 24px; padding:8px 16px; background:var(--bg); border-bottom:1px solid var(--line)}
+.sidenav .sidenav-title{flex:1; min-width:0; padding:0; border:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-weight:650; font-size:.95rem; line-height:1.3; color:var(--fg)} /* .sidenav .sidenav-title outranks .sidenav a */
+.sidenav .sidenav-title:hover{color:var(--accent)}
+.sidenav-btn{font:inherit; font-size:.9rem; font-weight:650; padding:6px 14px; border-radius:999px; border:1px solid var(--line-strong); background:var(--surface); color:var(--fg); cursor:pointer}
 .sidenav > ol{display:none; position:absolute; left:16px; right:16px; top:100%; max-height:70vh; overflow:auto; padding:8px; background:var(--surface); border:1px solid var(--line-strong); border-radius:12px; box-shadow:0 8px 24px var(--shadow)}
 .sidenav.open > ol{display:block}
 main [id]{scroll-margin-top:64px}
+/* wide: left pane, always open */
 @media (min-width:1024px){
-  .layout{display:grid; grid-template-columns:220px minmax(0,1fr); gap:48px; max-width:1240px; margin:0 auto}
-  .content{min-width:0; margin:0}
-  .sidenav{top:32px; align-self:start; max-height:calc(100vh - 64px); overflow-y:auto; margin:0; padding:0; background:none; border:0}
+  .layout{display:grid; grid-template-columns:220px minmax(0, 1fr); gap:48px; max-width:1320px; margin:0 auto}
+  .content{min-width:0; margin:0} /* no auto margins: they size the column to its widest table and the page scrolls sideways */
+  .sidenav{display:block; top:32px; align-self:start; max-height:calc(100vh - 64px); overflow-y:auto; margin:0; padding:0; background:none; border:0}
   .sidenav-btn{display:none}
-  .sidenav-title{display:block; margin:0 0 8px 14px; font-size:.75rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  .sub-toggle{width:24px; height:24px; margin-top:3px}
+  .sidenav .sidenav-title{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; white-space:normal; margin:0 0 12px 14px}
   .sidenav > ol{display:block; position:static; max-height:none; overflow:visible; padding:0; background:none; border:0; border-left:1px solid var(--line); border-radius:0; box-shadow:none}
   .sidenav a{margin-left:-1px}
   main [id]{scroll-margin-top:16px}
 }
 @media (prefers-reduced-motion: no-preference){ html{scroll-behavior:smooth} }
+
 @media print{
-  :root{--bg:#fff; --surface:#fff; --fg:#000; --muted:#444; --line:#ccc; --line-strong:#999; --code-bg:#f2f2f2}
-  .sidenav, .theme-btn{display:none !important}
+  /* always the light palette, whatever the screen theme (the accent rules print the accent's light value) */
+  :root, [data-theme="dark"]{color-scheme:light; --bg:#fff; --surface:#fff; --fg:#000; --muted:#444; --line:#ccc; --line-strong:#999; --code-bg:#f2f2f2;
+    --token:#a35d06; --ok:#1d7a3a; --todo:#8a5a00; --shadow:rgba(16,24,40,.12)}
+  .sidenav, .theme-tools{display:none !important}
   .layout{display:block; max-width:none}
   body{padding:0}
-  pre{white-space:pre-wrap; overflow-wrap:anywhere}
+  pre{white-space:pre-wrap; overflow-wrap:anywhere}  /* long lines wrap instead of being cut off */
   h2, h3{break-after:avoid}
   pre, table, figure{break-inside:avoid}
-  a[href^="http"]::after{content:" (" attr(href) ")"; font-size:.8em; color:var(--muted)}
+  a[href^="http"]::after{content:" (" attr(href) ")"; font-size:.8em; color:var(--muted)} /* links stay usable on paper */
+  .table-scroll{overflow:visible}
+  .canvas{overflow:visible}
+  .canvas svg{min-width:0}
+  /* diagrams: the drawing, its caption, then the parts and walkthrough steps as lists */
+  .dg{display:flex; flex-direction:column}
+  .dg-stage{order:-2}
+  .dg > figcaption{order:-1; margin:4px 0 8px}
+  .dg-bar, .dg-panel{display:none !important}
+  .dg-stage{--dg-halo:var(--bg); border:0; background:none; break-inside:avoid; -webkit-print-color-adjust:exact; print-color-adjust:exact}
+  .dg-scroll{overflow:visible}
+  .dg-svg{min-width:0 !important}
 }
 </style>
 </head>
@@ -132,7 +248,7 @@ main [id]{scroll-margin-top:64px}
 <div class="layout">
   <nav class="sidenav" id="sidenav" aria-label="On this page">
     <button type="button" class="sidenav-btn" aria-expanded="false" aria-controls="sidenav-list">Sections</button>
-    <p class="sidenav-title">On this page</p>
+    <a class="sidenav-title" href="#top">oauth-service-client: how the library works</a>
     <ol id="sidenav-list">
       <li><a href="#what-it-does">What it does</a></li>
       <li><a href="#status">What works today</a></li>
@@ -168,7 +284,17 @@ main [id]{scroll-margin-top:64px}
           <div class="stat"><b>2 flavors</b><code>1.1.0</code> for Java 21, <code>1.1.0-jdk8</code> for Java 8 to 20</div>
         </div>
       </div>
-      <button type="button" class="theme-btn" id="theme-btn">Theme: System</button>
+      <div class="theme-tools">
+        <button type="button" class="theme-btn" id="theme-btn"></button>
+        <div class="accent-pick" role="group" aria-label="Accent colour">
+          <button type="button" class="swatch" data-accent="blue" title="Blue" aria-label="Blue"></button>
+          <button type="button" class="swatch" data-accent="teal" title="Teal" aria-label="Teal"></button>
+          <button type="button" class="swatch" data-accent="green" title="Green" aria-label="Green"></button>
+          <button type="button" class="swatch" data-accent="purple" title="Purple" aria-label="Purple"></button>
+          <button type="button" class="swatch" data-accent="orange" title="Orange" aria-label="Orange"></button>
+          <button type="button" class="swatch" data-accent="pink" title="Pink" aria-label="Pink"></button>
+        </div>
+      </div>
     </header>
 
     <main>
@@ -188,90 +314,77 @@ main [id]{scroll-margin-top:64px}
 
       <section aria-labelledby="status">
         <h2 id="status">What works today</h2>
-        <div class="table-wrap"><table>
-          <thead><tr><th>Part</th><th>Status</th><th>Notes</th></tr></thead>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Part</th><th scope="col">Status</th><th scope="col">Notes</th></tr></thead>
           <tbody>
-            <tr><td><code>ClientInfo</code>, <code>ClientKey</code>, <code>Grant</code></td><td><span class="pill ok">Done</span></td><td>Public. Builder that reports every problem at once; secrets never printed.</td></tr>
-            <tr><td>Token requests</td><td><span class="pill ok">Done</span></td><td>All three grants and five client authentication methods; tested against a stub server and a live Keycloak.</td></tr>
-            <tr><td>Token cache</td><td><span class="pill ok">Done</span></td><td>Per (service, tenant, user, scope set), on Caffeine (3.x in the Java 21 flavor, 2.9.3 in the Java 8 flavor). Waits after failed token requests, up to <code>maxTokenRetryDelay</code>.</td></tr>
-            <tr><td>Scopes passed by the app</td><td><span class="pill ok">Done</span></td><td>Replace the <code>ClientInfo</code> defaults for that token.</td></tr>
-            <tr><td><code>OAuthServiceException</code></td><td><span class="pill ok">Done</span></td><td>Public.</td></tr>
-            <tr><td><code>OAuthServiceClient</code>, <code>ServiceRequest</code>, <code>ServiceResponse</code></td><td><span class="pill ok">Done</span></td><td>Public. <code>get</code>, <code>post</code>, <code>put</code>, <code>patch</code>, <code>delete</code>, <code>request(ServiceRequest)</code> and <code>token()</code>; each call is sent once.</td></tr>
-            <tr><td>Outbound requests</td><td><span class="pill ok">Done</span></td><td>Renew once after a 401, retries (<code>Retry-After</code> in seconds or as a date), <code>retryOnFailure()</code>, <code>builder()</code> settings and a per-call timeout; the mutual TLS socket factory kept per key.</td></tr>
-            <tr><td>PATCH</td><td><span class="pill ok">Done</span></td><td>Java 11 and later, through <code>java.net.http</code> under the same rules; a clear error on Java 8.</td></tr>
-            <tr><td>Introspection (RFC 7662)</td><td><span class="pill todo">Planned</span></td><td>For tokens that carry no expiry (Salesforce); until then such a token is kept until the service answers 401.</td></tr>
-            <tr><td>Metadata discovery (RFC 8414, OpenID Connect)</td><td><span class="pill ok">Done</span></td><td><code>issuer</code> or <code>metadataUrl</code> instead of <code>tokenUrl</code>; the token endpoint (or its mutual TLS alias) and the listed secret method come from the server's metadata, kept for a day.</td></tr>
-            <tr><td>Vendor add-on libraries</td><td><span class="pill todo">Planned</span></td><td>See <a href="../PROGRESS.md">PROGRESS.md</a>.</td></tr>
-            <tr><td>PS256 signing</td><td><span class="pill ok">Done</span></td><td><code>ClientInfo.signingAlgorithm("PS256")</code> for RSA keys, as Entra ID recommends; RS256 stays the default.</td></tr>
-            <tr><td>Connection reuse</td><td><span class="pill ok">Done</span></td><td>Connections kept alive per host and client certificate; a token request gets a connection of its own.</td></tr>
-            <tr><td>DPoP</td><td><span class="pill out">Parked</span></td><td>Not planned yet.</td></tr>
+            <tr><th scope="row"><code>ClientInfo</code>, <code>ClientKey</code>, <code>Grant</code></th><td><span class="pill ok">Done</span></td><td>Public. Builder that reports every problem at once; secrets never printed.</td></tr>
+            <tr><th scope="row">Token requests</th><td><span class="pill ok">Done</span></td><td>All three grants and five client authentication methods; tested against a stub server and a live Keycloak.</td></tr>
+            <tr><th scope="row">Token cache</th><td><span class="pill ok">Done</span></td><td>Per (service, tenant, user, scope set), on Caffeine (3.x in the Java 21 flavor, 2.9.3 in the Java 8 flavor). Waits after failed token requests, up to <code>maxTokenRetryDelay</code>.</td></tr>
+            <tr><th scope="row">Scopes passed by the app</th><td><span class="pill ok">Done</span></td><td>Replace the <code>ClientInfo</code> defaults for that token.</td></tr>
+            <tr><th scope="row"><code>OAuthServiceException</code></th><td><span class="pill ok">Done</span></td><td>Public.</td></tr>
+            <tr><th scope="row"><code>OAuthServiceClient</code>, <code>ServiceRequest</code>, <code>ServiceResponse</code></th><td><span class="pill ok">Done</span></td><td>Public. <code>get</code>, <code>post</code>, <code>put</code>, <code>patch</code>, <code>delete</code>, <code>request(ServiceRequest)</code> and <code>token()</code>; each call is sent once.</td></tr>
+            <tr><th scope="row">Outbound requests</th><td><span class="pill ok">Done</span></td><td>Renew once after a 401, retries (<code>Retry-After</code> in seconds or as a date), <code>retryOnFailure()</code>, <code>builder()</code> settings and a per-call timeout; the mutual TLS socket factory kept per key.</td></tr>
+            <tr><th scope="row">PATCH</th><td><span class="pill ok">Done</span></td><td>Java 11 and later, through <code>java.net.http</code> under the same rules; a clear error on Java 8.</td></tr>
+            <tr><th scope="row">Introspection (RFC 7662)</th><td><span class="pill todo">Planned</span></td><td>For tokens that carry no expiry (Salesforce); until then such a token is kept until the service answers 401.</td></tr>
+            <tr><th scope="row">Metadata discovery (RFC 8414, OpenID Connect)</th><td><span class="pill ok">Done</span></td><td><code>issuer</code> or <code>metadataUrl</code> instead of <code>tokenUrl</code>; the token endpoint (or its mutual TLS alias) and the listed secret method come from the server's metadata, kept for a day.</td></tr>
+            <tr><th scope="row">Vendor add-on libraries</th><td><span class="pill todo">Planned</span></td><td>See <a href="../PROGRESS.md">PROGRESS.md</a>.</td></tr>
+            <tr><th scope="row">PS256 signing</th><td><span class="pill ok">Done</span></td><td><code>ClientInfo.signingAlgorithm("PS256")</code> for RSA keys, as Entra ID recommends; RS256 stays the default.</td></tr>
+            <tr><th scope="row">Connection reuse</th><td><span class="pill ok">Done</span></td><td>Connections kept alive per host and client certificate; a token request gets a connection of its own.</td></tr>
+            <tr><th scope="row">DPoP</th><td><span class="pill out">Parked</span></td><td>Not planned yet.</td></tr>
           </tbody>
         </table></div>
       </section>
 
       <section aria-labelledby="architecture">
         <h2 id="architecture">How the pieces fit</h2>
-        <figure>
-          <div class="canvas">
-          <svg class="dg" viewBox="0 0 760 330" role="img" aria-label="Components: the service client asks the token cache for a token and sends the call with it to the service API; on a miss the cache calls the token client, which signs assertions and sends through the retrying executor and the HTTPS transport to the token endpoint.">
-            <defs>
-              <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
-            </defs>
-            <rect class="box" x="20" y="20" width="160" height="50" rx="8"/>
-            <text class="t" x="100" y="42" text-anchor="middle">Your service</text>
-            <text class="s" x="100" y="59" text-anchor="middle">builds ClientInfo</text>
-            <rect class="box" x="230" y="20" width="200" height="50" rx="8"/>
-            <text class="t" x="330" y="42" text-anchor="middle">OAuthServiceClient</text>
-            <text class="s" x="330" y="59" text-anchor="middle">initialize · get/post/put/delete</text>
-            <rect class="box" x="560" y="20" width="180" height="50" rx="8"/>
-            <text class="t" x="650" y="42" text-anchor="middle">Service API</text>
-            <text class="s" x="650" y="59" text-anchor="middle">any answer comes back</text>
-            <rect class="box" x="230" y="110" width="200" height="50" rx="8"/>
-            <text class="m" x="330" y="132" text-anchor="middle">TokenCache</text>
-            <text class="s" x="330" y="149" text-anchor="middle">per service, tenant, scope set</text>
-            <rect class="box" x="230" y="190" width="200" height="50" rx="8"/>
-            <text class="m" x="330" y="212" text-anchor="middle">TokenClient</text>
-            <text class="s" x="330" y="229" text-anchor="middle">form + client authentication</text>
-            <rect class="box" x="20" y="190" width="160" height="50" rx="8"/>
-            <text class="m" x="100" y="212" text-anchor="middle">JwtAssertion, Jws</text>
-            <text class="s" x="100" y="229" text-anchor="middle">RS/PS256, ES256/384/512</text>
-            <rect class="box" x="230" y="270" width="200" height="50" rx="8"/>
-            <text class="m" x="330" y="292" text-anchor="middle">HttpExecutor → transport</text>
-            <text class="s" x="330" y="309" text-anchor="middle">https only, safe retries, deadline</text>
-            <rect class="box" x="20" y="270" width="160" height="50" rx="8"/>
-            <text class="m" x="100" y="292" text-anchor="middle">Tls</text>
-            <text class="s" x="100" y="309" text-anchor="middle">client certificate (mTLS)</text>
-            <rect class="box" x="560" y="270" width="180" height="50" rx="8"/>
-            <text class="t" x="650" y="292" text-anchor="middle">Token endpoint</text>
-            <text class="s" x="650" y="309" text-anchor="middle">the vendor's /token</text>
-            <line class="ln" x1="180" y1="45" x2="228" y2="45" marker-end="url(#a1)"/>
-            <line class="ln" x1="430" y1="45" x2="558" y2="45" marker-end="url(#a1)"/>
-            <text class="s" x="494" y="38" text-anchor="middle">Bearer token</text>
-            <line class="ln" x1="330" y1="70" x2="330" y2="108" marker-end="url(#a1)"/>
-            <text class="s" x="338" y="93">get(info, scopes)</text>
-            <line class="ln" x1="330" y1="160" x2="330" y2="188" marker-end="url(#a1)"/>
-            <text class="s" x="338" y="178">on a miss</text>
-            <line class="ln" x1="230" y1="215" x2="182" y2="215" marker-end="url(#a1)"/>
-            <line class="ln" x1="330" y1="240" x2="330" y2="268" marker-end="url(#a1)"/>
-            <line class="ln" x1="230" y1="295" x2="182" y2="295" marker-end="url(#a1)"/>
-            <g class="tok"><line class="ln" x1="430" y1="295" x2="558" y2="295" marker-end="url(#a1)"/></g>
-            <text class="s" x="494" y="288" text-anchor="middle">POST, TLS</text>
-          </svg>
+        <figure class="dg" id="dg-architecture">
+          <ul class="dg-nodes">
+            <li data-node="service" data-at="1,1" data-kind="actor"><b>Your service</b> <small>builds ClientInfo</small> <p>Your backend. You describe each service and tenant once in a <code>ClientInfo</code>; the library gets the access token, keeps it until shortly before it expires, attaches it and makes the request.</p></li>
+            <li data-node="client" data-at="2,1"><b>OAuthServiceClient</b> <small>initialize · get/post/put/delete</small> <p>Public. The entry point: <code>initialize</code>, the calls, <code>token()</code>, <code>close</code>.</p></li>
+            <li data-node="api" data-at="3,1" data-kind="external"><b>Service API</b> <small>any answer comes back</small> <p>One of the external services your backend calls (DocuSign, Salesforce, Jira, …). The call goes with the token attached, and every answer comes back as a <code>ServiceResponse</code>, whatever its status.</p></li>
+            <li data-node="cache" data-at="2,2"><b>TokenCache</b> <small>per service, tenant, scope set</small> <p>Package-private. Reuse, renewal, one renewal per key, eviction.</p></li>
+            <li data-node="jws" data-at="1,3"><b>JwtAssertion, Jws</b> <small>RS/PS256, ES256/384/512</small> <p>Package-private. Signed JWTs for the JWT bearer grant and <code>private_key_jwt</code>.</p></li>
+            <li data-node="tokenclient" data-at="2,3"><b>TokenClient</b> <small>form + client authentication</small> <p>Package-private (a <code>TokenFetcher</code>). Builds and sends the token request, reads the answer.</p></li>
+            <li data-node="tls" data-at="1,4"><b>Tls</b> <small>client certificate (mTLS)</small> <p>Package-private. The TLS socket factory for a client certificate.</p></li>
+            <li data-node="executor" data-at="2,4"><b>HttpExecutor → transport</b> <small>https only, safe retries, deadline</small> <p>Package-private: <code>HttpExecutor</code> and <code>UrlConnectionTransport</code>. Retries and the overall deadline; HTTP over the JDK's <code>HttpURLConnection</code>, with kept-alive connections. Service calls go through the same executor and transport as token requests.</p></li>
+            <li data-node="endpoint" data-at="3,4" data-kind="external"><b>Token endpoint</b> <small>the vendor's /token</small> <p>Every token request is a POST with <code>Content-Type: application/x-www-form-urlencoded; charset=UTF-8</code> and <code>Accept: application/json</code>.</p></li>
+          </ul>
+          <ul class="dg-links">
+            <li data-link="service>client"></li>
+            <li data-link="client>api">Bearer token</li>
+            <li data-link="client>cache">get(info, scopes)</li>
+            <li data-link="cache>tokenclient">on a miss</li>
+            <li data-link="tokenclient>jws"></li>
+            <li data-link="tokenclient>executor"></li>
+            <li data-link="executor>tls"></li>
+            <li data-link="executor>endpoint">POST, TLS</li>
+          </ul>
+          <div class="dg-walks">
+            <ol data-walk="One token">
+              <li data-show="service>client client>cache">A call on <code>OAuthServiceClient</code> (or <code>token()</code>) asks the cache for a token with the <code>ClientInfo</code> and, optionally, the request's scopes.</li>
+              <li data-show="cache">The cache works out the scope set (the caller's, else the <code>ClientInfo</code> defaults) and looks up (service, tenant, user, scope set). A token is reused if the settings that shape it still match and it isn't within 5 minutes of expiry.</li>
+              <li data-show="cache>tokenclient">Otherwise one thread claims the renewal; other threads either keep using the current token if it hasn't expired yet, or wait and share the result.</li>
+              <li data-show="tokenclient>jws"><code>TokenClient</code> builds the form for the grant, adds client authentication and signs any assertion with a fresh <code>jti</code>.</li>
+              <li data-show="tokenclient>executor executor>tls executor>endpoint"><code>HttpExecutor</code> checks the URL is https and the headers are clean, then sends, with the client certificate if one is set. It resends only when the server certainly didn't process the request.</li>
+              <li data-show="endpoint>executor executor>tokenclient">The answer is parsed (JSON, or form-encoded), checked, and turned into an <code>AccessToken</code> whose expiry comes from the JWT's <code>exp</code> or from <code>expires_in</code>.</li>
+              <li data-show="tokenclient>cache cache>client">The cache stores it and hands it to every waiting thread. If the request failed but the old token hasn't expired, the old token is used and the failure logged.</li>
+              <li data-show="client>api">The call goes to the service with the token attached, and every answer comes back, whatever its status.</li>
+            </ol>
           </div>
           <figcaption>Everything below <code>OAuthServiceClient</code> is package-private, so the public surface stays small. Service calls go through the same executor and transport as token requests.</figcaption>
         </figure>
-        <div class="table-wrap"><table>
-          <thead><tr><th>Class</th><th>Visibility</th><th>Job</th></tr></thead>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Class</th><th scope="col">Visibility</th><th scope="col">Job</th></tr></thead>
           <tbody>
-            <tr><td><code>OAuthServiceClient</code></td><td>public</td><td>The entry point: <code>initialize</code>, the calls, <code>token()</code>, <code>close</code>.</td></tr>
-            <tr><td><code>ServiceRequest</code>, <code>ServiceResponse</code></td><td>public</td><td>One call (method, URL, headers, body, scopes or the caller's token) and its answer.</td></tr>
-            <tr><td><code>ClientInfo</code>, <code>ClientKey</code>, <code>Grant</code></td><td>public</td><td>How to get tokens for one service and tenant; the key or certificate; the grant.</td></tr>
-            <tr><td><code>AccessToken</code></td><td>public</td><td>The token, its type, scope, expiry and every other response field (e.g. Salesforce's <code>instance_url</code>).</td></tr>
-            <tr><td><code>OAuthServiceException</code></td><td>public</td><td>Every failure without a usable answer.</td></tr>
-            <tr><td><code>TokenCache</code></td><td>package</td><td>Reuse, renewal, one renewal per key, eviction.</td></tr>
-            <tr><td><code>TokenClient</code> (a <code>TokenFetcher</code>)</td><td>package</td><td>Builds and sends the token request, reads the answer.</td></tr>
-            <tr><td><code>JwtAssertion</code>, <code>Jws</code></td><td>package</td><td>Signed JWTs for the JWT bearer grant and <code>private_key_jwt</code>.</td></tr>
-            <tr><td><code>HttpExecutor</code>, <code>UrlConnectionTransport</code>, <code>Tls</code></td><td>package</td><td>Retries and the overall deadline; HTTP over the JDK's <code>HttpURLConnection</code>, with kept-alive connections; the TLS socket factory for a client certificate.</td></tr>
+            <tr><th scope="row"><code>OAuthServiceClient</code></th><td>public</td><td>The entry point: <code>initialize</code>, the calls, <code>token()</code>, <code>close</code>.</td></tr>
+            <tr><th scope="row"><code>ServiceRequest</code>, <code>ServiceResponse</code></th><td>public</td><td>One call (method, URL, headers, body, scopes or the caller's token) and its answer.</td></tr>
+            <tr><th scope="row"><code>ClientInfo</code>, <code>ClientKey</code>, <code>Grant</code></th><td>public</td><td>How to get tokens for one service and tenant; the key or certificate; the grant.</td></tr>
+            <tr><th scope="row"><code>AccessToken</code></th><td>public</td><td>The token, its type, scope, expiry and every other response field (e.g. Salesforce's <code>instance_url</code>).</td></tr>
+            <tr><th scope="row"><code>OAuthServiceException</code></th><td>public</td><td>Every failure without a usable answer.</td></tr>
+            <tr><th scope="row"><code>TokenCache</code></th><td>package</td><td>Reuse, renewal, one renewal per key, eviction.</td></tr>
+            <tr><th scope="row"><code>TokenClient</code> (a <code>TokenFetcher</code>)</th><td>package</td><td>Builds and sends the token request, reads the answer.</td></tr>
+            <tr><th scope="row"><code>JwtAssertion</code>, <code>Jws</code></th><td>package</td><td>Signed JWTs for the JWT bearer grant and <code>private_key_jwt</code>.</td></tr>
+            <tr><th scope="row"><code>HttpExecutor</code>, <code>UrlConnectionTransport</code>, <code>Tls</code></th><td>package</td><td>Retries and the overall deadline; HTTP over the JDK's <code>HttpURLConnection</code>, with kept-alive connections; the TLS socket factory for a client certificate.</td></tr>
           </tbody>
         </table></div>
       </section>
@@ -329,26 +442,26 @@ main [id]{scroll-margin-top:64px}
       <section aria-labelledby="client-info">
         <h2 id="client-info">ClientInfo settings</h2>
         <p>Build one with <code>ClientInfo.forTenant(service, tenant)</code> or <code>ClientInfo.global(service)</code>. <code>build()</code> checks everything and throws one <code>IllegalArgumentException</code> listing every problem, with no secrets in the message. The result is immutable and thread-safe.</p>
-        <div class="table-wrap"><table>
-          <thead><tr><th>Builder method</th><th>Needed for</th><th>What it does</th></tr></thead>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Builder method</th><th scope="col">Needed for</th><th scope="col">What it does</th></tr></thead>
           <tbody>
-            <tr><td><code>forTenant(service, tenant)</code> / <code>global(service)</code></td><td>always</td><td>Names the cache entry. Global is a flag, not a "GLOBAL" tenant, so a real tenant coded GLOBAL can't collide.</td></tr>
-            <tr><td><code>tokenUrl</code></td><td>unless <code>issuer</code> or <code>metadataUrl</code></td><td>The token endpoint; https only, no user info, fragment or backslash; a query is allowed.</td></tr>
-            <tr><td><code>issuer</code>, <code>metadataUrl</code></td><td>instead of <code>tokenUrl</code></td><td>Where the token endpoint comes from: the server's metadata, read from the issuer's <code>/.well-known/openid-configuration</code>, then RFC 8414's <code>/.well-known/oauth-authorization-server</code> locations, or from <code>metadataUrl</code>; kept for the whole JVM for a day, and the copy held is used if a refresh fails. The document must name the configured issuer exactly. With a client certificate, its <code>mtls_endpoint_aliases.token_endpoint</code> is used when listed; when it lists the client authentication methods without the one the secret would use, the other (Basic header or form body) is used if listed. A failed read counts as a failed token request, so the wait after failures applies.</td></tr>
-            <tr><td><code>grant</code></td><td>optional</td><td><code>CLIENT_CREDENTIALS</code> (default), <code>JWT_BEARER</code> or <code>REFRESH_TOKEN</code>.</td></tr>
-            <tr><td><code>clientId</code></td><td>always</td><td>The registered client ID; also the <code>iss</code> of every assertion.</td></tr>
-            <tr><td><code>clientSecret</code>, <code>clientSecretInBody</code></td><td>secret clients</td><td>Sent in a Basic header by default, in the form when <code>clientSecretInBody(true)</code>.</td></tr>
-            <tr><td><code>signingKey</code></td><td>JWT bearer, <code>private_key_jwt</code></td><td>A <code>ClientKey</code> (RSA of 2048 bits or more, or EC on P-256/384/521), with an optional certificate and key ID.</td></tr>
-            <tr><td><code>clientCertificate</code></td><td>mutual TLS</td><td>A <code>ClientKey</code> with a certificate; presented in the TLS handshake whenever set.</td></tr>
-            <tr><td><code>subject</code></td><td>JWT bearer; refresh token (required)</td><td>The user: for JWT bearer the assertion's <code>sub</code> (a DocuSign user ID, a Salesforce username), defaulting to the client ID; for a refresh token the user it belongs to, never sent. Part of the cache key.</td></tr>
-            <tr><td><code>assertionAudience</code></td><td>JWT bearer (required); <code>private_key_jwt</code> (optional)</td><td>The assertion's <code>aud</code>; for a client assertion it defaults to the token URL.</td></tr>
-            <tr><td><code>assertionClaim(name, value)</code></td><td>optional</td><td>Extra string claims, e.g. DocuSign's <code>scope</code>. <code>iss</code>, <code>sub</code>, <code>aud</code>, <code>exp</code>, <code>iat</code>, <code>nbf</code>, <code>jti</code> are refused.</td></tr>
-            <tr><td><code>refreshToken</code></td><td>refresh token grant</td><td>The refresh token from an earlier consent.</td></tr>
-            <tr><td><code>scope(...)</code></td><td>optional</td><td>Default scopes, one per argument; the app's scopes replace them per request.</td></tr>
-            <tr><td><code>tokenParameter(name, value)</code></td><td>optional</td><td>Extra form fields, e.g. <code>audience</code>. Names the library sets (<code>grant_type</code>, <code>scope</code>, <code>client_id</code>, …) are refused.</td></tr>
-            <tr><td><code>attribute(name, value)</code></td><td>optional</td><td>The caller's own data (an account ID, a base URL); never sent.</td></tr>
-            <tr><td><code>allowedHost(...)</code></td><td>optional, recommended</td><td>Hosts that calls with this token may go to: <code>api.example.com</code>, or <code>*.my.salesforce.com</code> for any host below that domain (not over an IP address). Without any, every https host is allowed. Keep wildcards narrow: <code>*.co.uk</code> or <code>*.azurewebsites.net</code> would let anyone with a site there receive the token.</td></tr>
-            <tr><td><code>maxTokenRetryDelay(duration)</code></td><td>optional</td><td>The longest wait between token requests after failures: 0 (no waiting) to 24 hours, 5 minutes by default. Raise it for a service that caps token requests (Vertex: 1 hour). Not part of what identifies a cached token.</td></tr>
+            <tr><th scope="row"><code>forTenant(service, tenant)</code> / <code>global(service)</code></th><td>always</td><td>Names the cache entry. Global is a flag, not a "GLOBAL" tenant, so a real tenant coded GLOBAL can't collide.</td></tr>
+            <tr><th scope="row"><code>tokenUrl</code></th><td>unless <code>issuer</code> or <code>metadataUrl</code></td><td>The token endpoint; https only, no user info, fragment or backslash; a query is allowed.</td></tr>
+            <tr><th scope="row"><code>issuer</code>, <code>metadataUrl</code></th><td>instead of <code>tokenUrl</code></td><td>Where the token endpoint comes from: the server's metadata, read from the issuer's <code>/.well-known/openid-configuration</code>, then RFC 8414's <code>/.well-known/oauth-authorization-server</code> locations, or from <code>metadataUrl</code>; kept for the whole JVM for a day, and the copy held is used if a refresh fails. The document must name the configured issuer exactly. With a client certificate, its <code>mtls_endpoint_aliases.token_endpoint</code> is used when listed; when it lists the client authentication methods without the one the secret would use, the other (Basic header or form body) is used if listed. A failed read counts as a failed token request, so the wait after failures applies.</td></tr>
+            <tr><th scope="row"><code>grant</code></th><td>optional</td><td><code>CLIENT_CREDENTIALS</code> (default), <code>JWT_BEARER</code> or <code>REFRESH_TOKEN</code>.</td></tr>
+            <tr><th scope="row"><code>clientId</code></th><td>always</td><td>The registered client ID; also the <code>iss</code> of every assertion.</td></tr>
+            <tr><th scope="row"><code>clientSecret</code>, <code>clientSecretInBody</code></th><td>secret clients</td><td>Sent in a Basic header by default, in the form when <code>clientSecretInBody(true)</code>.</td></tr>
+            <tr><th scope="row"><code>signingKey</code></th><td>JWT bearer, <code>private_key_jwt</code></td><td>A <code>ClientKey</code> (RSA of 2048 bits or more, or EC on P-256/384/521), with an optional certificate and key ID.</td></tr>
+            <tr><th scope="row"><code>clientCertificate</code></th><td>mutual TLS</td><td>A <code>ClientKey</code> with a certificate; presented in the TLS handshake whenever set.</td></tr>
+            <tr><th scope="row"><code>subject</code></th><td>JWT bearer; refresh token (required)</td><td>The user: for JWT bearer the assertion's <code>sub</code> (a DocuSign user ID, a Salesforce username), defaulting to the client ID; for a refresh token the user it belongs to, never sent. Part of the cache key.</td></tr>
+            <tr><th scope="row"><code>assertionAudience</code></th><td>JWT bearer (required); <code>private_key_jwt</code> (optional)</td><td>The assertion's <code>aud</code>; for a client assertion it defaults to the token URL.</td></tr>
+            <tr><th scope="row"><code>assertionClaim(name, value)</code></th><td>optional</td><td>Extra string claims, e.g. DocuSign's <code>scope</code>. <code>iss</code>, <code>sub</code>, <code>aud</code>, <code>exp</code>, <code>iat</code>, <code>nbf</code>, <code>jti</code> are refused.</td></tr>
+            <tr><th scope="row"><code>refreshToken</code></th><td>refresh token grant</td><td>The refresh token from an earlier consent.</td></tr>
+            <tr><th scope="row"><code>scope(...)</code></th><td>optional</td><td>Default scopes, one per argument; the app's scopes replace them per request.</td></tr>
+            <tr><th scope="row"><code>tokenParameter(name, value)</code></th><td>optional</td><td>Extra form fields, e.g. <code>audience</code>. Names the library sets (<code>grant_type</code>, <code>scope</code>, <code>client_id</code>, …) are refused.</td></tr>
+            <tr><th scope="row"><code>attribute(name, value)</code></th><td>optional</td><td>The caller's own data (an account ID, a base URL); never sent.</td></tr>
+            <tr><th scope="row"><code>allowedHost(...)</code></th><td>optional, recommended</td><td>Hosts that calls with this token may go to: <code>api.example.com</code>, or <code>*.my.salesforce.com</code> for any host below that domain (not over an IP address). Without any, every https host is allowed. Keep wildcards narrow: <code>*.co.uk</code> or <code>*.azurewebsites.net</code> would let anyone with a site there receive the token.</td></tr>
+            <tr><th scope="row"><code>maxTokenRetryDelay(duration)</code></th><td>optional</td><td>The longest wait between token requests after failures: 0 (no waiting) to 24 hours, 5 minutes by default. Raise it for a service that caps token requests (Vertex: 1 hour). Not part of what identifies a cached token.</td></tr>
           </tbody>
         </table></div>
         <p>Settings that don't fit the grant are refused rather than ignored: a <code>subject</code> with client credentials, a refresh token without one, a <code>refreshToken</code> outside the refresh grant, a secret and a signing key both used to authenticate the client, an expired certificate.</p>
@@ -357,34 +470,24 @@ main [id]{scroll-margin-top:64px}
       <section aria-labelledby="client-auth">
         <h2 id="client-auth">Choosing client authentication</h2>
         <p>There is no setting for the method: it follows from what is set, in this order.</p>
-        <figure>
-          <div class="canvas">
-          <svg class="dg" viewBox="0 0 760 250" role="img" aria-label="Decision order: a signing key outside the JWT bearer grant means private_key_jwt; otherwise a client secret means a Basic header or form fields; otherwise a client certificate means mutual TLS; otherwise none.">
-            <defs>
-              <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
-            </defs>
-            <rect class="note" x="20" y="16" width="300" height="38" rx="6"/>
-            <text class="s" x="170" y="40" text-anchor="middle">signing key set, and grant isn't JWT bearer?</text>
-            <rect class="note" x="20" y="80" width="300" height="38" rx="6"/>
-            <text class="s" x="170" y="104" text-anchor="middle">client secret set?</text>
-            <rect class="note" x="20" y="144" width="300" height="38" rx="6"/>
-            <text class="s" x="170" y="168" text-anchor="middle">client certificate set?</text>
-            <rect class="box" x="400" y="16" width="340" height="38" rx="6"/>
-            <text x="570" y="40" text-anchor="middle">private_key_jwt</text>
-            <rect class="box" x="400" y="80" width="340" height="38" rx="6"/>
-            <text x="570" y="104" text-anchor="middle">Basic header, or form with clientSecretInBody</text>
-            <rect class="box" x="400" y="144" width="340" height="38" rx="6"/>
-            <text x="570" y="168" text-anchor="middle">mutual TLS + client_id</text>
-            <rect class="box" x="400" y="204" width="340" height="38" rx="6"/>
-            <text x="570" y="228" text-anchor="middle">none: client_id, or nothing with JWT bearer</text>
-            <line class="ln" x1="320" y1="35" x2="398" y2="35" marker-end="url(#a2)"/><text class="s" x="360" y="29" text-anchor="middle">yes</text>
-            <line class="ln" x1="320" y1="99" x2="398" y2="99" marker-end="url(#a2)"/><text class="s" x="360" y="93" text-anchor="middle">yes</text>
-            <line class="ln" x1="320" y1="163" x2="398" y2="163" marker-end="url(#a2)"/><text class="s" x="360" y="157" text-anchor="middle">yes</text>
-            <line class="ln" x1="170" y1="54" x2="170" y2="78" marker-end="url(#a2)"/><text class="s" x="178" y="70">no</text>
-            <line class="ln" x1="170" y1="118" x2="170" y2="142" marker-end="url(#a2)"/><text class="s" x="178" y="134">no</text>
-            <polyline class="ln" points="170,182 170,223 398,223" marker-end="url(#a2)"/><text class="s" x="178" y="200">no</text>
-          </svg>
-          </div>
+        <figure class="dg" id="dg-client-auth">
+          <ul class="dg-nodes">
+            <li data-node="q-key" data-at="1,1"><b>signing key set, and grant isn't JWT bearer?</b> <p>Checked first. With the JWT bearer grant the signing key signs the grant's assertion, so a secret, if set, authenticates the client (Oracle Identity, Keycloak).</p></li>
+            <li data-node="private-key-jwt" data-at="2,1"><b>private_key_jwt</b> <p>Adds <code>client_id</code>, <code>client_assertion_type</code>, <code>client_assertion</code>: a JWT signed with the <code>signingKey</code>.</p></li>
+            <li data-node="q-secret" data-at="1,2"><b>client secret set?</b> <p><code>clientSecret</code>: sent in a Basic header by default, in the form when <code>clientSecretInBody(true)</code>.</p></li>
+            <li data-node="secret" data-at="2,2"><b>Basic header, or form with clientSecretInBody</b> <p>Basic: header <code>Authorization: Basic base64(urlencode(client_id) ":" urlencode(secret))</code>, as RFC 6749 §2.3.1 says. Secret in the form: <code>client_id</code>, <code>client_secret</code>.</p></li>
+            <li data-node="q-cert" data-at="1,3"><b>client certificate set?</b> <p><code>clientCertificate</code>: a <code>ClientKey</code> with a certificate. It is presented in the TLS handshake whenever it is set, even when a secret or key authenticates, so certificate-bound tokens work.</p></li>
+            <li data-node="mtls" data-at="2,3"><b>mutual TLS + client_id</b> <p>Adds <code>client_id</code>; the certificate goes in the handshake.</p></li>
+            <li data-node="none" data-at="2,4"><b>none: client_id, or nothing with JWT bearer</b> <p>Adds <code>client_id</code>, except with JWT bearer, which sends only <code>grant_type</code> and <code>assertion</code> (as DocuSign and Salesforce document).</p></li>
+          </ul>
+          <ul class="dg-links">
+            <li data-link="q-key>private-key-jwt">yes</li>
+            <li data-link="q-key>q-secret">no</li>
+            <li data-link="q-secret>secret">yes</li>
+            <li data-link="q-secret>q-cert">no</li>
+            <li data-link="q-cert>mtls">yes</li>
+            <li data-link="q-cert>none">no</li>
+          </ul>
           <figcaption>With the JWT bearer grant the signing key signs the grant's assertion, so a secret, if set, authenticates the client (Oracle Identity, Keycloak). A client certificate is presented in the TLS handshake whenever it is set, even when a secret or key authenticates, so certificate-bound tokens work.</figcaption>
         </figure>
       </section>
@@ -392,22 +495,22 @@ main [id]{scroll-margin-top:64px}
       <section aria-labelledby="wire">
         <h2 id="wire">What goes on the wire</h2>
         <p>Every token request is a POST with <code>Content-Type: application/x-www-form-urlencoded; charset=UTF-8</code> and <code>Accept: application/json</code>. The form fields come in this order:</p>
-        <div class="table-wrap"><table>
-          <thead><tr><th>Grant</th><th>Grant fields</th><th>Then</th></tr></thead>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Grant</th><th scope="col">Grant fields</th><th scope="col">Then</th></tr></thead>
           <tbody>
-            <tr><td>Client credentials</td><td><code>grant_type=client_credentials</code></td><td rowspan="3"><code>scope</code> (the scopes joined by spaces, only when there are any), the token parameters in the order set, then the client authentication fields</td></tr>
-            <tr><td>JWT bearer</td><td><code>grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer</code>, <code>assertion</code></td></tr>
-            <tr><td>Refresh token</td><td><code>grant_type=refresh_token</code>, <code>refresh_token</code></td></tr>
+            <tr><th scope="row">Client credentials</th><td><code>grant_type=client_credentials</code></td><td rowspan="3"><code>scope</code> (the scopes joined by spaces, only when there are any), the token parameters in the order set, then the client authentication fields</td></tr>
+            <tr><th scope="row">JWT bearer</th><td><code>grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer</code>, <code>assertion</code></td></tr>
+            <tr><th scope="row">Refresh token</th><td><code>grant_type=refresh_token</code>, <code>refresh_token</code></td></tr>
           </tbody>
         </table></div>
-        <div class="table-wrap"><table>
-          <thead><tr><th>Client authentication</th><th>Added</th></tr></thead>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Client authentication</th><th scope="col">Added</th></tr></thead>
           <tbody>
-            <tr><td>Basic</td><td>Header <code>Authorization: Basic base64(urlencode(client_id) ":" urlencode(secret))</code>, as RFC 6749 §2.3.1 says</td></tr>
-            <tr><td>Secret in the form</td><td><code>client_id</code>, <code>client_secret</code></td></tr>
-            <tr><td><code>private_key_jwt</code></td><td><code>client_id</code>, <code>client_assertion_type</code>, <code>client_assertion</code></td></tr>
-            <tr><td>Mutual TLS</td><td><code>client_id</code>; the certificate goes in the handshake</td></tr>
-            <tr><td>None</td><td><code>client_id</code>, except with JWT bearer, which sends only <code>grant_type</code> and <code>assertion</code> (as DocuSign and Salesforce document)</td></tr>
+            <tr><th scope="row">Basic</th><td>Header <code>Authorization: Basic base64(urlencode(client_id) ":" urlencode(secret))</code>, as RFC 6749 §2.3.1 says</td></tr>
+            <tr><th scope="row">Secret in the form</th><td><code>client_id</code>, <code>client_secret</code></td></tr>
+            <tr><th scope="row"><code>private_key_jwt</code></th><td><code>client_id</code>, <code>client_assertion_type</code>, <code>client_assertion</code></td></tr>
+            <tr><th scope="row">Mutual TLS</th><td><code>client_id</code>; the certificate goes in the handshake</td></tr>
+            <tr><th scope="row">None</th><td><code>client_id</code>, except with JWT bearer, which sends only <code>grant_type</code> and <code>assertion</code> (as DocuSign and Salesforce document)</td></tr>
           </tbody>
         </table></div>
 <pre><code>POST /oauth/token HTTP/1.1
@@ -422,19 +525,19 @@ grant_type=client_credentials&amp;scope=payroll-calculation&amp;audience=verx%3A
       <section aria-labelledby="assertions">
         <h2 id="assertions">Signed assertions</h2>
         <p>Both the JWT bearer grant and <code>private_key_jwt</code> use a JWT signed with the <code>signingKey</code>. A new one is built for every attempt, so a retry never reuses a <code>jti</code>.</p>
-        <div class="table-wrap"><table>
-          <thead><tr><th>Part</th><th>Value</th></tr></thead>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Part</th><th scope="col">Value</th></tr></thead>
           <tbody>
-            <tr><td><code>alg</code></td><td>RS256 for RSA keys unless <code>signingAlgorithm("PS256")</code> asks for PS256 (RSASSA-PSS with SHA-256, MGF1 and a 32-byte salt), which Entra ID recommends; ES256, ES384 or ES512 by the EC key's curve, which <code>signingAlgorithm</code> may name but not change.</td></tr>
-            <tr><td><code>typ</code></td><td><code>JWT</code></td></tr>
-            <tr><td><code>kid</code></td><td>The key ID, when the <code>ClientKey</code> has one (<code>withKeyId</code>).</td></tr>
-            <tr><td><code>x5t#S256</code>, <code>x5t</code></td><td>SHA-256 and SHA-1 thumbprints of the certificate, when the key has one (Entra ID, Oracle Identity).</td></tr>
-            <tr><td><code>iss</code></td><td>The client ID.</td></tr>
-            <tr><td><code>sub</code></td><td>Grant assertion: <code>subject</code>, else the client ID. Client assertion: the client ID.</td></tr>
-            <tr><td><code>aud</code></td><td>Grant assertion: <code>assertionAudience</code>. Client assertion: <code>assertionAudience</code>, else the token URL.</td></tr>
-            <tr><td><code>jti</code></td><td>A random UUID, new every time.</td></tr>
-            <tr><td><code>iat</code>, <code>nbf</code>, <code>exp</code></td><td>Now, now, and now + 60 seconds (Salesforce allows 3 minutes at most, Auth0 5).</td></tr>
-            <tr><td>Extra claims</td><td>Each <code>assertionClaim</code>, after the standard ones.</td></tr>
+            <tr><th scope="row"><code>alg</code></th><td>RS256 for RSA keys unless <code>signingAlgorithm("PS256")</code> asks for PS256 (RSASSA-PSS with SHA-256, MGF1 and a 32-byte salt), which Entra ID recommends; ES256, ES384 or ES512 by the EC key's curve, which <code>signingAlgorithm</code> may name but not change.</td></tr>
+            <tr><th scope="row"><code>typ</code></th><td><code>JWT</code></td></tr>
+            <tr><th scope="row"><code>kid</code></th><td>The key ID, when the <code>ClientKey</code> has one (<code>withKeyId</code>).</td></tr>
+            <tr><th scope="row"><code>x5t#S256</code>, <code>x5t</code></th><td>SHA-256 and SHA-1 thumbprints of the certificate, when the key has one (Entra ID, Oracle Identity).</td></tr>
+            <tr><th scope="row"><code>iss</code></th><td>The client ID.</td></tr>
+            <tr><th scope="row"><code>sub</code></th><td>Grant assertion: <code>subject</code>, else the client ID. Client assertion: the client ID.</td></tr>
+            <tr><th scope="row"><code>aud</code></th><td>Grant assertion: <code>assertionAudience</code>. Client assertion: <code>assertionAudience</code>, else the token URL.</td></tr>
+            <tr><th scope="row"><code>jti</code></th><td>A random UUID, new every time.</td></tr>
+            <tr><th scope="row"><code>iat</code>, <code>nbf</code>, <code>exp</code></th><td>Now, now, and now + 60 seconds (Salesforce allows 3 minutes at most, Auth0 5).</td></tr>
+            <tr><th scope="row">Extra claims</th><td>Each <code>assertionClaim</code>, after the standard ones.</td></tr>
           </tbody>
         </table></div>
       </section>
@@ -443,7 +546,7 @@ grant_type=client_credentials&amp;scope=payroll-calculation&amp;audience=verx%3A
         <h2 id="cache">Token cache</h2>
         <figure>
           <div class="canvas">
-          <svg class="dg" viewBox="0 0 760 150" role="img" aria-label="Cached token lifetime: reused until five minutes before expiry, renewed in the last five minutes, evicted at expiry; a 401 drops it at any time.">
+          <svg class="tl" viewBox="0 0 760 150" role="img" aria-label="Cached token lifetime: reused until five minutes before expiry, renewed in the last five minutes, evicted at expiry; a 401 drops it at any time.">
             <rect class="bar-acc" x="40" y="58" width="560" height="22" rx="4"/>
             <rect class="bar-tok" x="600" y="58" width="120" height="22" rx="4"/>
             <line class="ln" x1="40" y1="92" x2="720" y2="92"/>
@@ -496,38 +599,38 @@ AccessToken token = service.token("https://graph.microsoft.com/.default");   // 
       <section aria-labelledby="retries">
         <h2 id="retries">Retries and timeouts</h2>
         <p>Token requests are resent only when the server certainly didn't process them, because some vendors cap token requests (Vertex: 10 per 8 hours) and a resent rotating refresh token can revoke the whole chain.</p>
-        <div class="table-wrap"><table>
-          <thead><tr><th>What happened</th><th>Token request</th></tr></thead>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">What happened</th><th scope="col">Token request</th></tr></thead>
           <tbody>
-            <tr><td>Connection refused, host not found, connect timeout</td><td>Resent, after 500 ms, then 1 s</td></tr>
-            <tr><td>429, or 503 with <code>Retry-After</code> in seconds</td><td>Resent after that delay (at most 30 s)</td></tr>
-            <tr><td>500, 502, 504, a 503 without <code>Retry-After</code>, a read timeout</td><td>Not resent: reported</td></tr>
-            <tr><td>TLS handshake failed</td><td>Not resent: it would fail the same way</td></tr>
-            <tr><td>An OAuth error (400, 401)</td><td>Not resent: reported with its <code>error</code> (a 401 as <code>invalid_client</code>)</td></tr>
+            <tr><th scope="row">Connection refused, host not found, connect timeout</th><td>Resent, after 500 ms, then 1 s</td></tr>
+            <tr><th scope="row">429, or 503 with <code>Retry-After</code> in seconds</th><td>Resent after that delay (at most 30 s)</td></tr>
+            <tr><th scope="row">500, 502, 504, a 503 without <code>Retry-After</code>, a read timeout</th><td>Not resent: reported</td></tr>
+            <tr><th scope="row">TLS handshake failed</th><td>Not resent: it would fail the same way</td></tr>
+            <tr><th scope="row">An OAuth error (400, 401)</th><td>Not resent: reported with its <code>error</code> (a 401 as <code>invalid_client</code>)</td></tr>
           </tbody>
         </table></div>
         <p>A service call follows the same idea: by default it is resent only when the service certainly didn't carry it out. <code>ServiceRequest.retryOnFailure()</code> adds 5xx, a busy answer without <code>Retry-After</code> and connection failures after sending, for idempotent calls (a POST may then be carried out twice); never a read timeout, since the service may still be working on the call. When <code>Retry-After</code> asks for more than 30 s, can't be read, or the pause doesn't fit in what is left of the call's timeout, the answer comes back instead.</p>
-        <div class="table-wrap"><table>
-          <thead><tr><th>What happened</th><th>Service call</th><th>With <code>retryOnFailure()</code></th></tr></thead>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">What happened</th><th scope="col">Service call</th><th scope="col">With <code>retryOnFailure()</code></th></tr></thead>
           <tbody>
-            <tr><td>Connection refused, host not found, connect timeout</td><td>Resent, after 500 ms, then 1 s</td><td>Resent</td></tr>
-            <tr><td>429 or 503 with <code>Retry-After</code> (seconds or a date) of at most 30 s</td><td>Resent after that pause</td><td>Resent after that pause</td></tr>
-            <tr><td>429 or 503 without <code>Retry-After</code></td><td>Returned</td><td>Resent, after 500 ms, then 1 s</td></tr>
-            <tr><td>500, 502, 504</td><td>Returned</td><td>Resent</td></tr>
-            <tr><td>Connection lost after sending</td><td>Reported</td><td>Resent</td></tr>
-            <tr><td>401 with the library's token</td><td>Token renewed once, call sent once more</td><td>The same</td></tr>
-            <tr><td>401 with your own token</td><td>Returned</td><td>Returned</td></tr>
+            <tr><th scope="row">Connection refused, host not found, connect timeout</th><td>Resent, after 500 ms, then 1 s</td><td>Resent</td></tr>
+            <tr><th scope="row">429 or 503 with <code>Retry-After</code> (seconds or a date) of at most 30 s</th><td>Resent after that pause</td><td>Resent after that pause</td></tr>
+            <tr><th scope="row">429 or 503 without <code>Retry-After</code></th><td>Returned</td><td>Resent, after 500 ms, then 1 s</td></tr>
+            <tr><th scope="row">500, 502, 504</th><td>Returned</td><td>Resent</td></tr>
+            <tr><th scope="row">Connection lost after sending</th><td>Reported</td><td>Resent</td></tr>
+            <tr><th scope="row">401 with the library's token</th><td>Token renewed once, call sent once more</td><td>The same</td></tr>
+            <tr><th scope="row">401 with your own token</th><td>Returned</td><td>Returned</td></tr>
           </tbody>
         </table></div>
-        <div class="table-wrap"><table>
-          <thead><tr><th>Limit</th><th>Value</th></tr></thead>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Limit</th><th scope="col">Value</th></tr></thead>
           <tbody>
-            <tr><td>Connect timeout / read timeout</td><td>10 s / 30 s (<code>connectTimeout</code>, <code>readTimeout</code>)</td></tr>
-            <tr><td>Whole call: attempts, pauses, the resend after a 401</td><td>60 s (<code>callTimeout</code>, or <code>ServiceRequest.timeout</code>); a token request has its own limit of the same length</td></tr>
-            <tr><td>Retries</td><td>Token requests 2; service calls 2 by default (<code>retries</code>, 0 to 10)</td></tr>
-            <tr><td>Token response size</td><td>1 MB read, 256 KB used</td></tr>
-            <tr><td>Service response size</td><td>16 MB (<code>maxResponseBytes</code>)</td></tr>
-            <tr><td>Requests in flight per host / worker threads</td><td>32 (<code>OAuthServiceClient.setMaxRequestsPerHost</code>) / 64, per JVM</td></tr>
+            <tr><th scope="row">Connect timeout / read timeout</th><td>10 s / 30 s (<code>connectTimeout</code>, <code>readTimeout</code>)</td></tr>
+            <tr><th scope="row">Whole call: attempts, pauses, the resend after a 401</th><td>60 s (<code>callTimeout</code>, or <code>ServiceRequest.timeout</code>); a token request has its own limit of the same length</td></tr>
+            <tr><th scope="row">Retries</th><td>Token requests 2; service calls 2 by default (<code>retries</code>, 0 to 10)</td></tr>
+            <tr><th scope="row">Token response size</th><td>1 MB read, 256 KB used</td></tr>
+            <tr><th scope="row">Service response size</th><td>16 MB (<code>maxResponseBytes</code>)</td></tr>
+            <tr><th scope="row">Requests in flight per host / worker threads</th><td>32 (<code>OAuthServiceClient.setMaxRequestsPerHost</code>) / 64, per JVM</td></tr>
           </tbody>
         </table></div>
         <p>Every token request, and every POST to a service, is also sent in a mode that stops Java from silently resending it. Redirects are never followed. The settings come from <code>OAuthServiceClient.builder()</code>, and the timeouts also apply to the instance's token requests. A client certificate's TLS context is made once per <code>ClientKey</code> and reused, so its TLS sessions are too.</p>
@@ -535,12 +638,12 @@ AccessToken token = service.token("https://graph.microsoft.com/.default");   // 
 
       <section aria-labelledby="errors">
         <h2 id="errors">Errors</h2>
-        <div class="table-wrap"><table>
-          <thead><tr><th>Exception</th><th>When</th><th>Carries</th></tr></thead>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Exception</th><th scope="col">When</th><th scope="col">Carries</th></tr></thead>
           <tbody>
-            <tr><td><code>IllegalArgumentException</code></td><td><code>ClientInfo.build()</code> finds problems; a blank scope or one with spaces; a <code>ServiceRequest</code> with a non-https URL, a refused header, a body on GET, PATCH on Java 8, or a bad token</td><td>Every problem in one message, naming service and tenant; never a URL's path or query, a header value or a token (host names may appear)</td></tr>
-            <tr><td><code>IllegalStateException</code></td><td>A call needs the library's token but <code>initialize</code> wasn't called; any call after <code>close()</code></td><td></td></tr>
-            <tr><td><code>OAuthServiceException</code></td><td>No usable token: the server answered with an error, the answer isn't a token, the connection, TLS or deadline failed, the thread was interrupted. Or a service call got no answer: connection, TLS, timeout, a response over the size limit</td><td><code>getError()</code>, <code>getErrorDescription()</code>, <code>getErrorUri()</code>, <code>getHttpStatus()</code> (-1 without an answer); the message starts "Token request for service/tenant failed" or "Request failed: METHOD url" (query hidden)</td></tr>
+            <tr><th scope="row"><code>IllegalArgumentException</code></th><td><code>ClientInfo.build()</code> finds problems; a blank scope or one with spaces; a <code>ServiceRequest</code> with a non-https URL, a refused header, a body on GET, PATCH on Java 8, or a bad token</td><td>Every problem in one message, naming service and tenant; never a URL's path or query, a header value or a token (host names may appear)</td></tr>
+            <tr><th scope="row"><code>IllegalStateException</code></th><td>A call needs the library's token but <code>initialize</code> wasn't called; any call after <code>close()</code></td><td></td></tr>
+            <tr><th scope="row"><code>OAuthServiceException</code></th><td>No usable token: the server answered with an error, the answer isn't a token, the connection, TLS or deadline failed, the thread was interrupted. Or a service call got no answer: connection, TLS, timeout, a response over the size limit</td><td><code>getError()</code>, <code>getErrorDescription()</code>, <code>getErrorUri()</code>, <code>getHttpStatus()</code> (-1 without an answer); the message starts "Token request for service/tenant failed" or "Request failed: METHOD url" (query hidden)</td></tr>
           </tbody>
         </table></div>
         <p>Messages never contain secrets, tokens or assertions. Server text is cleaned of control characters (so it can't forge log lines) and a non-OAuth error body is cut to 500 characters; credentials the server echoes back are replaced by <code>****</code>. A response whose <code>access_token</code> or <code>token_type</code> isn't safe in an HTTP header is rejected.</p>
@@ -683,51 +786,508 @@ ClientInfo.global("bank")
         </ul>
       </section>
     </main>
-    <footer>Describes the code as of 1.1.0 (November 2026).</footer>
+    <footer class="doc-stamp">
+      <p>Describes the code as of 1.1.0 (November 2026).</p>
+      <p>Generated on 2026-12-05 with generate-docs 0.7.1</p>
+    </footer>
   </div>
 </div>
 <script data-doc>
-(function () {
-  var themeBtn = document.getElementById('theme-btn');
-  function labelTheme() { var t = savedTheme(); themeBtn.textContent = 'Theme: ' + (t === 'light' ? 'Light' : t === 'dark' ? 'Dark' : 'System'); }
-  themeBtn.addEventListener('click', function () {
-    var next = { '': 'light', light: 'dark', dark: '' }[savedTheme() || ''];
-    try { if (next) localStorage.setItem(THEME_KEY, next); else localStorage.removeItem(THEME_KEY); } catch (e) {}
-    applyTheme(); labelTheme();
+var themeBtn = document.getElementById('theme-btn');
+function labelTheme() { var t = savedTheme(); themeBtn.textContent = 'Theme: ' + (t === 'light' ? 'Light' : t === 'dark' ? 'Dark' : 'System'); }
+themeBtn.addEventListener('click', function () {
+  var next = { '': 'light', light: 'dark', dark: '' }[savedTheme() || ''];
+  try { if (next) localStorage.setItem(THEME_KEY, next); else localStorage.removeItem(THEME_KEY); } catch (e) {}
+  applyTheme(); labelTheme();
+});
+darkMQ.addEventListener('change', applyTheme); // only changes anything while on System
+labelTheme();
+
+var swatches = Array.prototype.slice.call(document.querySelectorAll('.swatch'));
+function markAccent() { var a = document.documentElement.getAttribute('data-accent'); swatches.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-accent') === a)); }); }
+swatches.forEach(function (b) {
+  b.addEventListener('click', function () {
+    var a = b.getAttribute('data-accent');
+    try { if (a === ACCENT_DEFAULT) localStorage.removeItem(ACCENT_KEY); else localStorage.setItem(ACCENT_KEY, a); } catch (e) {}
+    document.documentElement.setAttribute('data-accent', a); // set directly, so the pick still applies when storage is refused
+    markAccent();
   });
-  darkMQ.addEventListener('change', applyTheme);
-  labelTheme();
+});
+markAccent();
 
-  var nav = document.getElementById('sidenav');
-  var navBtn = nav.querySelector('.sidenav-btn');
-  function setOpen(open) { nav.classList.toggle('open', open); navBtn.setAttribute('aria-expanded', String(open)); }
-  navBtn.addEventListener('click', function () { setOpen(!nav.classList.contains('open')); });
-  nav.addEventListener('click', function (e) { if (e.target.closest('a')) setOpen(false); });
-  document.addEventListener('click', function (e) { if (!nav.contains(e.target)) setOpen(false); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nav.classList.contains('open')) { setOpen(false); navBtn.focus(); } });
+var nav = document.getElementById('sidenav');
+var navBtn = nav.querySelector('.sidenav-btn');
+function setOpen(open) { nav.classList.toggle('open', open); navBtn.setAttribute('aria-expanded', String(open)); }
+navBtn.addEventListener('click', function () { setOpen(!nav.classList.contains('open')); });
+nav.addEventListener('click', function (e) { if (e.target.closest('a')) setOpen(false); });
+document.addEventListener('click', function (e) { if (!nav.contains(e.target)) setOpen(false); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nav.classList.contains('open')) { setOpen(false); navBtn.focus(); } });
 
-  var links = Array.prototype.slice.call(nav.querySelectorAll('a'));
-  var targets = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
-  function setActive(i) {
-    var a = links[i];
-    links.forEach(function (l) { l.setAttribute('aria-current', String(l === a)); });
-    nav.querySelectorAll('.in-path').forEach(function (li) { li.classList.remove('in-path'); });
-    for (var li = a.parentElement; li; li = li.parentElement.closest('li')) li.classList.add('in-path');
-    if (nav.scrollHeight > nav.clientHeight && (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)) {
-      nav.scrollTop = a.offsetTop - nav.clientHeight / 2;
+var links = Array.prototype.slice.call(nav.querySelectorAll('ol a')); // the section links, not the title
+var ids = links.map(function (a) { return a.getAttribute('href').slice(1); });
+var targets = ids.map(function (id) { return document.getElementById(id); });
+
+// collapse-subs: a chevron beside each section that has parts shows or hides them, without scrolling the page
+var partLists = Array.prototype.filter.call(nav.querySelectorAll('li'), function (li) { return li.querySelector(':scope > ol'); });
+function partsShown(li) { return !li.classList.contains('shut') && (li.classList.contains('in-path') || li.classList.contains('open')); }
+function syncToggles() {
+  partLists.forEach(function (li) { var b = li.querySelector(':scope > .sub-toggle'); if (b) b.setAttribute('aria-expanded', String(partsShown(li))); });
+}
+if (nav.classList.contains('collapse-subs')) partLists.forEach(function (li, n) {
+  var ol = li.querySelector(':scope > ol'), name = li.querySelector(':scope > a').textContent.trim();
+  var b = li.querySelector(':scope > .sub-toggle'); // a guide's filled copy already has them
+  if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'sub-toggle'; li.insertBefore(b, ol); }
+  li.classList.add('has-parts');
+  ol.id = ol.id || 'sidenav-parts-' + n;
+  b.setAttribute('aria-controls', ol.id);
+  b.setAttribute('aria-label', name + ': ' + ol.children.length + ' parts');
+  b.addEventListener('click', function () {
+    var show = !partsShown(li);
+    li.classList.toggle('open', show);                                  // opened by the reader: stays open
+    li.classList.toggle('shut', !show && li.classList.contains('in-path')); // closed while in it: stays shut until they leave
+    syncToggles();
+    // wide pane: bring the opened parts into the pane's view (the page itself doesn't move)
+    if (show && nav.scrollHeight > nav.clientHeight && ol.offsetTop + ol.offsetHeight > nav.scrollTop + nav.clientHeight) {
+      nav.scrollTop = Math.min(li.offsetTop, ol.offsetTop + ol.offsetHeight - nav.clientHeight);
     }
+  });
+});
+
+function setActive(i) {
+  var a = links[i];
+  links.forEach(function (l) { l.setAttribute('aria-current', String(l === a)); });
+  nav.querySelectorAll('.in-path').forEach(function (li) { li.classList.remove('in-path'); });
+  // mark the active link's <li> and its section's <li> (with collapse-subs, this opens that section's parts)
+  for (var li = a.parentElement; li; li = li.parentElement.closest('li')) li.classList.add('in-path');
+  nav.querySelectorAll('.shut:not(.in-path)').forEach(function (s) { s.classList.remove('shut'); }); // a section closed by the reader opens by itself next time
+  syncToggles();
+  // keep the active link in view when the pane itself scrolls (wide layout only)
+  if (nav.scrollHeight > nav.clientHeight && (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)) {
+    nav.scrollTop = a.offsetTop - nav.clientHeight / 2;
   }
-  var current = -1, queued = false;
-  function update() {
-    queued = false;
-    var line = window.innerHeight * 0.3, i = 0;
-    while (i + 1 < targets.length && targets[i + 1].getBoundingClientRect().top <= line) i++;
-    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) i = targets.length - 1;
-    if (i !== current) { current = i; setActive(i); }
+}
+var current = -1, queued = false;
+function show(i) { if (i !== current) { current = i; setActive(i); } }
+// while scrolling: the last heading that has passed a line just below where a jumped-to heading lands
+function spy() {
+  var line = (parseFloat(getComputedStyle(targets[0]).scrollMarginTop) || 0) + 64, i = 0;
+  while (i + 1 < targets.length && targets[i + 1].getBoundingClientRect().top <= line) i++;
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) i = targets.length - 1;
+  return i;
+}
+// a clicked link stays marked until the reader scrolls on their own: a short section, or one near the
+// end of the page, can't be scrolled far enough for the rule above to pick it
+var pinned = false, settledY = null, settleTimer;
+function armSettle() { clearTimeout(settleTimer); settleTimer = setTimeout(function () { settledY = window.scrollY; }, 150); }
+function pin(id) { var i = ids.indexOf(id); if (i < 0) return; pinned = true; settledY = null; show(i); armSettle(); }
+document.addEventListener('click', function (e) { var a = e.target.closest('a[href^="#"]'); if (a) pin(a.getAttribute('href').slice(1)); });
+window.addEventListener('hashchange', function () { pin(decodeURIComponent(location.hash.slice(1))); });
+function update() { queued = false; show(spy()); }
+window.addEventListener('scroll', function () {
+  if (pinned) {
+    if (settledY === null) { armSettle(); return; }        // still moving to the clicked heading
+    if (Math.abs(window.scrollY - settledY) < 4) return;
+    pinned = false;                                         // the reader scrolled: back to the rule
   }
-  window.addEventListener('scroll', function () { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
-  window.addEventListener('resize', update);
-  update();
+  if (!queued) { queued = true; requestAnimationFrame(update); }
+}, { passive: true });
+window.addEventListener('resize', function () { if (!pinned) update(); });
+if (location.hash && ids.indexOf(decodeURIComponent(location.hash.slice(1))) >= 0) pin(decodeURIComponent(location.hash.slice(1))); else update();
+</script>
+<script data-doc>
+// row and column highlight: hover a cell, or click/tap it to pin, to light its row and column
+document.querySelectorAll('main table:not(.values-table)').forEach(function (table) {
+  if (!table.parentElement.classList.contains('table-scroll')) { // a guide's filled copy already has the box
+    var box = document.createElement('div');
+    box.className = 'table-scroll';
+    table.parentNode.insertBefore(box, table);
+    box.appendChild(table);
+  }
+  var grid = [], pos = new Map(), cols = 0, pinned = null, touch = false;
+  // where each cell sits, so colspan and rowspan cells land in the right columns
+  Array.prototype.forEach.call(table.rows, function (tr, r) {
+    grid[r] = grid[r] || [];
+    var c = 0;
+    Array.prototype.forEach.call(tr.cells, function (cell) {
+      while (grid[r][c]) c++;
+      pos.set(cell, { row: r, col: c });
+      for (var i = 0; i < cell.rowSpan; i++) for (var j = 0; j < cell.colSpan; j++) (grid[r + i] = grid[r + i] || [])[c + j] = cell;
+      c += cell.colSpan;
+    });
+    cols = Math.max(cols, c);
+  });
+  function clear() {
+    table.querySelectorAll('.hl-row, .hl-col, .hl-cross').forEach(function (c) { c.classList.remove('hl-row', 'hl-col', 'hl-cross'); });
+  }
+  function light(cell) {
+    clear();
+    if (!cell) return;
+    var p = pos.get(cell), inHead = !!cell.closest('thead'), rowHead = cell.tagName === 'TH' && !inHead;
+    if (!inHead) (grid[p.row] || []).forEach(function (c) { c.classList.add('hl-row'); });
+    if (!rowHead && cell.colSpan < cols) grid.forEach(function (row) { var c = row[p.col]; if (c && c.colSpan < cols) c.classList.add('hl-col'); });
+    cell.classList.add('hl-cross');
+  }
+  clear(); // a guide's filled copy may have been saved with a table lit
+  table.classList.remove('hl-pinned');
+  table.addEventListener('pointerdown', function (e) { touch = e.pointerType === 'touch'; });
+  table.addEventListener('pointerover', function (e) {
+    var cell = e.target.closest('td, th');
+    if (!pinned && e.pointerType !== 'touch' && pos.has(cell)) light(cell);
+  });
+  table.addEventListener('pointerleave', function () { if (!pinned) clear(); });
+  table.addEventListener('click', function (e) {
+    var cell = e.target.closest('td, th');
+    if (!pos.has(cell) || e.target.closest('a, button, input, select, textarea, summary') || String(getSelection())) return; // links work, and selecting text doesn't pin
+    pinned = pinned === cell ? null : cell;
+    table.classList.toggle('hl-pinned', !!pinned);
+    light(pinned || (touch ? null : cell)); // unpinned with a mouse: back to plain hover
+  });
+  document.addEventListener('click', function (e) {
+    if (pinned && !table.contains(e.target)) { pinned = null; table.classList.remove('hl-pinned'); clear(); }
+  });
+});
+</script>
+<script data-doc>
+// interactive diagrams: draws every figure.dg from its lists of parts, links and walkthroughs
+(function () {
+  var NS = 'http://www.w3.org/2000/svg';
+  var LABEL = 14, SUB = 12, LINE = 18, SUBLINE = 15, HGAP = 96, VGAP = 60, PAD = 32;
+  var meter = document.createElement('canvas').getContext('2d');
+
+  function svg(name, attrs, parent) {
+    var e = document.createElementNS(NS, name);
+    Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function tag(name, cls, parent, text) {
+    var e = document.createElement(name);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function button(cls, parent, text) { var b = tag('button', cls, parent, text); b.type = 'button'; return b; }
+  function pt(x, y) { return Math.round(x * 10) / 10 + ',' + Math.round(y * 10) / 10; }
+  function width(s, size, weight, family) { meter.font = weight + ' ' + size + 'px ' + family; return meter.measureText(s).width; }
+  function wrap(s, max, size, weight, family) {
+    var lines = [], line = '';
+    s.split(/\s+/).forEach(function (w) {
+      var t = line ? line + ' ' + w : w;
+      if (line && width(t, size, weight, family) > max) { lines.push(line); line = w; } else line = t;
+    });
+    if (line) lines.push(line);
+    return lines;
+  }
+  function copyOf(li, skip) { // a list item's content for the panel, minus its label elements
+    var frag = document.createDocumentFragment();
+    Array.prototype.forEach.call(li.childNodes, function (c) { if (skip.indexOf(c) < 0) frag.appendChild(c.cloneNode(true)); });
+    return frag;
+  }
+
+  document.querySelectorAll('figure.dg').forEach(function (fig) {
+    var old = fig.querySelector(':scope > .dg-stage');
+    if (old) old.remove(); // a guide's filled copy saves the drawing: draw it afresh
+    var family = getComputedStyle(fig).fontFamily;
+    var nodes = {}, list = [], links = [], walks = [];
+
+    fig.querySelectorAll(':scope > .dg-nodes > li[data-node]').forEach(function (li) {
+      var at = (li.getAttribute('data-at') || '').split(',').map(Number);
+      var b = li.querySelector(':scope > b, :scope > strong'), small = li.querySelector(':scope > small');
+      var n = { id: li.getAttribute('data-node'), li: li, col: at[0] || 1, row: at[1] || 1, kind: li.getAttribute('data-kind') || '',
+        label: (b ? b.textContent : li.getAttribute('data-node')).trim(), sub: small ? small.textContent.trim() : '', skip: [b, small], links: [] };
+      nodes[n.id] = n;
+      list.push(n);
+    });
+    if (!list.length) return;
+    fig.querySelectorAll(':scope > .dg-links > li[data-link]').forEach(function (li) {
+      var ends = li.getAttribute('data-link').split('>'), a = nodes[ends[0].trim()], b = nodes[(ends[1] || '').trim()];
+      if (!a || !b) { console.warn('Diagram ' + (fig.id || '') + ': link "' + li.getAttribute('data-link') + '" names a part that is not listed'); return; }
+      var l = { from: a, to: b, label: li.textContent.trim(), dir: li.getAttribute('data-dir') || 'one', dashed: li.getAttribute('data-style') === 'dashed' };
+      links.push(l);
+      a.links.push(l);
+      b.links.push(l);
+    });
+    fig.querySelectorAll(':scope > .dg-walks > ol[data-walk]').forEach(function (ol) {
+      if (ol.children.length) walks.push({ title: ol.getAttribute('data-walk'), steps: Array.prototype.slice.call(ol.children) });
+    });
+
+    // layout: every box is one size, set by the longest label, on a grid of columns and rows
+    var longest = 0, textH = 0, cols = 1, rows = 1;
+    list.forEach(function (n) { longest = Math.max(longest, width(n.label, LABEL, 650, family), n.sub ? width(n.sub, SUB, 400, family) : 0); });
+    var boxW = Math.round(Math.min(200, Math.max(116, longest + 28)));
+    list.forEach(function (n) {
+      n.lines = wrap(n.label, boxW - 20, LABEL, 650, family);
+      n.subLines = n.sub ? wrap(n.sub, boxW - 20, SUB, 400, family) : [];
+      n.textH = n.lines.length * LINE + n.subLines.length * SUBLINE;
+      textH = Math.max(textH, n.textH);
+      cols = Math.max(cols, n.col);
+      rows = Math.max(rows, n.row);
+    });
+    var boxH = Math.max(52, textH + 26);
+    function left(col) { return PAD + (col - 1) * (boxW + HGAP); }
+    function top(row) { return PAD + (row - 1) * (boxH + VGAP); }
+    var W = left(cols) + boxW + PAD, H = top(rows) + boxH + PAD;
+    list.forEach(function (n) { n.x = left(n.col); n.y = top(n.row); n.cx = n.x + boxW / 2; n.cy = n.y + boxH / 2; });
+
+    var stage = tag('div', 'dg-stage');
+    fig.insertBefore(stage, fig.firstElementChild);
+    var state = { sel: null, hover: null, walk: null, step: 0 }, stepper, prev, next, count;
+    var bar = tag('div', 'dg-bar', stage);
+    if (walks.length) {
+      tag('span', '', bar, 'Walk through:');
+      walks.forEach(function (w) {
+        w.btn = button('', bar, w.title);
+        w.btn.setAttribute('aria-pressed', 'false');
+        w.btn.addEventListener('click', function () { if (state.walk === w) stop(); else start(w); });
+      });
+      stepper = tag('span', 'dg-stepper', bar);
+      stepper.hidden = true;
+      prev = button('', stepper, '← Back');
+      count = tag('span', 'dg-count', stepper);
+      next = button('', stepper, 'Next →');
+      prev.addEventListener('click', function () { go(-1); });
+      next.addEventListener('click', function () { go(1); });
+      button('', stepper, 'Done').addEventListener('click', function () { stop(); });
+    }
+    var tools = tag('span', 'dg-tools', bar); // export: the drawing as an image to paste or save
+    var copyImg = button('', tools, 'Copy image'), savePng = button('', tools, 'Save PNG'), saveSvg = button('', tools, 'Save SVG');
+
+    var cap = fig.querySelector(':scope > figcaption'), scroller = tag('div', 'dg-scroll', stage);
+    var root = svg('svg', { class: 'dg-svg', viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'group', 'aria-label': cap ? cap.textContent.trim() : 'Diagram' }, scroller);
+    root.style.maxWidth = Math.round(W * 1.25) + 'px';    // grows a little to fill a wide page, no further
+    root.style.minWidth = Math.round(W * 0.75) + 'px';    // and shrinks to 3/4 at most: narrow screens scroll sideways instead
+    var groupLayer = svg('g', {}, root), edgeLayer = svg('g', {}, root), nodeLayer = svg('g', {}, root), labelLayer = svg('g', {}, root);
+
+    fig.querySelectorAll(':scope > .dg-groups > li[data-area]').forEach(function (li) {
+      var p = li.getAttribute('data-area').trim().split(/\s+/).map(function (s) { return s.split(',').map(Number); });
+      var a = p[0], b = p[1] || p[0], x = left(a[0]) - 16, y = top(a[1]) - 28;
+      var g = svg('g', { class: 'dg-group' }, groupLayer);
+      svg('rect', { x: x, y: y, width: left(b[0]) + boxW + 16 - x, height: top(b[1]) + boxH + 14 - y, rx: 12 }, g);
+      svg('text', { x: x + 12, y: y + 17 }, g).textContent = li.textContent.trim();
+    });
+
+    function exit(n, ux, uy) { // where a line leaving n's centre along (ux, uy) crosses its border, plus a small gap
+      var t = Math.min(ux ? (boxW / 2 + 4) / Math.abs(ux) : Infinity, uy ? (boxH / 2 + 4) / Math.abs(uy) : Infinity);
+      return [n.cx + ux * t, n.cy + uy * t];
+    }
+    function head(g, tip, ux, uy) {
+      var bx = tip[0] - ux * 10, by = tip[1] - uy * 10;
+      svg('path', { class: 'dg-head', d: 'M' + pt(tip[0], tip[1]) + 'L' + pt(bx - uy * 5, by + ux * 5) + 'L' + pt(bx + uy * 5, by - ux * 5) + 'Z' }, g);
+    }
+    links.forEach(function (l) {
+      var dx = l.to.cx - l.from.cx, dy = l.to.cy - l.from.cy, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+      var p = exit(l.from, ux, uy), q = exit(l.to, -ux, -uy);
+      var s = l.dir === 'both' ? 6 : 0, e = l.dir === 'none' ? 0 : 6; // stop the line under its arrowheads
+      l.g = svg('g', { class: 'dg-edge' + (l.dashed ? ' dashed' : '') }, edgeLayer);
+      svg('path', { class: 'dg-line', d: 'M' + pt(p[0] + ux * s, p[1] + uy * s) + 'L' + pt(q[0] - ux * e, q[1] - uy * e) }, l.g);
+      if (l.dir !== 'none') head(l.g, q, ux, uy);
+      if (l.dir === 'both') head(l.g, p, -ux, -uy);
+      if (l.label) { // above a level line, beside an upright one, on a slanted one: clear of the arrowheads
+        var mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, level = Math.abs(uy) < 0.3, upright = Math.abs(ux) < 0.3;
+        l.text = svg('text', { class: 'dg-elabel', x: Math.round(upright ? mx + 9 : mx), y: Math.round(level ? my - 8 : my + 4), 'text-anchor': upright ? 'start' : 'middle' }, labelLayer);
+        l.text.textContent = l.label;
+      }
+    });
+
+    list.forEach(function (n) {
+      n.g = svg('g', { class: 'dg-node' + (n.kind ? ' ' + n.kind : ''), tabindex: '0', role: 'button', 'aria-pressed': 'false',
+        'aria-label': n.label + (n.sub ? ' (' + n.sub + ')' : '') }, nodeLayer);
+      var x = n.x, y = n.y, rx = boxW / 2, ry = 8, h = boxH - 2 * ry;
+      if (n.kind === 'store') { // a cylinder: body with its bottom curve and the back of the top, then the top's front curve
+        svg('path', { class: 'dg-box', d: 'M' + pt(x, y + ry) + 'v' + h + 'a' + rx + ',' + ry + ' 0 0 0 ' + boxW + ',0v' + -h + 'a' + rx + ',' + ry + ' 0 0 0 ' + -boxW + ',0z' +
+          'M' + pt(x, y + ry) + 'a' + rx + ',' + ry + ' 0 0 0 ' + boxW + ',0' }, n.g);
+      } else {
+        svg('rect', { class: 'dg-box', x: x, y: y, width: boxW, height: boxH, rx: n.kind === 'actor' ? boxH / 2 : 8 }, n.g);
+      }
+      var ty = n.cy - n.textH / 2 + (n.kind === 'store' ? ry / 2 : 0), t = svg('text', { 'text-anchor': 'middle' }, n.g);
+      n.lines.forEach(function (s, i) { svg('tspan', { class: 'dg-label', x: n.cx, y: Math.round(ty + 13.5 + i * LINE) }, t).textContent = s; });
+      n.subLines.forEach(function (s, i) { svg('tspan', { class: 'dg-sub', x: n.cx, y: Math.round(ty + n.lines.length * LINE + 11.5 + i * SUBLINE) }, t).textContent = s; });
+    });
+
+    var panel = tag('div', 'dg-panel', stage);
+    panel.setAttribute('aria-live', 'polite');
+    var hint = 'Select a part to see what it does and what it connects to' + (walks.length ? ', or walk through a scenario step by step.' : '.');
+
+    function linkOf(a, b) { return links.filter(function (l) { return (l.from === a && l.to === b) || (l.from === b && l.to === a); })[0]; }
+    function paint() {
+      var litNodes = [], litEdges = [], flows = [];
+      if (state.walk) {
+        (state.walk.steps[state.step].getAttribute('data-show') || '').split(/\s+/).forEach(function (tok) {
+          var ends = tok.split('>'), a = nodes[ends[0]], b = nodes[ends[1]], l = a && b && linkOf(a, b);
+          if (a) litNodes.push(a);
+          if (b) litNodes.push(b);
+          if (l) { litEdges.push(l); flows.push({ l: l, rev: l.from !== a }); }
+        });
+      } else {
+        var n = nodes[state.hover] || nodes[state.sel];
+        if (n) {
+          litNodes.push(n);
+          n.links.forEach(function (l) { litEdges.push(l); litNodes.push(l.from === n ? l.to : l.from); });
+        }
+      }
+      root.classList.toggle('has-focus', litNodes.length > 0);
+      list.forEach(function (n) {
+        var on = n.id === state.sel && !state.walk;
+        n.g.classList.toggle('lit', litNodes.indexOf(n) >= 0);
+        n.g.classList.toggle('on', on);
+        n.g.setAttribute('aria-pressed', String(on));
+      });
+      links.forEach(function (l) {
+        var f = flows.filter(function (x) { return x.l === l; })[0], lit = litEdges.indexOf(l) >= 0;
+        l.g.classList.toggle('lit', lit);
+        l.g.classList.toggle('flow', !!f);
+        l.g.classList.toggle('rev', !!f && f.rev);
+        if (l.text) l.text.classList.toggle('lit', lit);
+      });
+      if (state.walk) reveal(litNodes); else if (nodes[state.sel] && !state.hover) reveal([nodes[state.sel]]);
+    }
+    function reveal(ns) { // on a narrow screen, scroll the drawing sideways to the parts in play
+      if (!ns.length || scroller.scrollWidth <= scroller.clientWidth) return;
+      var k = root.getBoundingClientRect().width / W;
+      var x1 = Math.min.apply(null, ns.map(function (n) { return n.x; })) * k, x2 = Math.max.apply(null, ns.map(function (n) { return n.x + boxW; })) * k;
+      if (x1 < scroller.scrollLeft || x2 > scroller.scrollLeft + scroller.clientWidth) {
+        scroller.scrollTo({ left: (x1 + x2 - scroller.clientWidth) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
+    }
+    function fill() {
+      panel.textContent = '';
+      var n = nodes[state.sel], w = state.walk;
+      if (w) {
+        tag('p', 'dg-panel-title', panel, w.title + ': step ' + (state.step + 1) + ' of ' + w.steps.length);
+        tag('div', '', panel).appendChild(copyOf(w.steps[state.step], []));
+        count.textContent = (state.step + 1) + ' / ' + w.steps.length;
+        prev.setAttribute('aria-disabled', String(state.step === 0));
+        next.setAttribute('aria-disabled', String(state.step === w.steps.length - 1));
+      } else if (n) {
+        var title = tag('p', 'dg-panel-title', panel, n.label);
+        if (n.sub) tag('span', 'dg-panel-sub', title, ' · ' + n.sub);
+        tag('div', '', panel).appendChild(copyOf(n.li, n.skip));
+        if (n.links.length) {
+          var ul = tag('ul', 'dg-conn', panel);
+          n.links.forEach(function (l) {
+            var other = l.from === n ? l.to : l.from;
+            var li = tag('li', '', ul, (l.dir === 'both' ? '↔' : l.dir === 'none' ? '—' : l.from === n ? '→' : '←') + ' ');
+            button('', li, other.label).addEventListener('click', function () { select(other.id); other.g.focus({ preventScroll: true }); });
+            if (l.label) li.appendChild(document.createTextNode(' · ' + l.label));
+          });
+        }
+      } else {
+        tag('p', 'dg-hint', panel, hint);
+      }
+    }
+    function select(id) { if (state.walk) stop(true); state.sel = id; paint(); fill(); }
+    function start(w) {
+      state.walk = w; state.step = 0; state.sel = null;
+      walks.forEach(function (x) { x.btn.setAttribute('aria-pressed', String(x === w)); });
+      stepper.hidden = false;
+      paint(); fill();
+    }
+    function stop(quiet) {
+      var w = state.walk;
+      if (!w) return;
+      if (stepper.contains(document.activeElement)) w.btn.focus(); // Done is about to hide: keep focus in the bar
+      state.walk = null;
+      walks.forEach(function (x) { x.btn.setAttribute('aria-pressed', 'false'); });
+      stepper.hidden = true;
+      if (!quiet) { paint(); fill(); }
+    }
+    function go(d) {
+      var s = state.step + d;
+      if (!state.walk || s < 0 || s >= state.walk.steps.length) return;
+      state.step = s;
+      paint(); fill();
+    }
+
+    list.forEach(function (n) {
+      function toggle() { select(state.sel === n.id && !state.walk ? null : n.id); }
+      n.g.addEventListener('click', toggle);
+      n.g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+      n.g.addEventListener('pointerenter', function () { state.hover = n.id; if (!state.walk) paint(); });
+      n.g.addEventListener('focus', function () { if (n.g.matches(':focus-visible')) { state.hover = n.id; if (!state.walk) paint(); } });
+      ['pointerleave', 'blur'].forEach(function (ev) { n.g.addEventListener(ev, function () { state.hover = null; if (!state.walk) paint(); }); });
+    });
+    root.addEventListener('click', function (e) { if (!e.target.closest('.dg-node') && state.sel && !state.walk) select(null); });
+    fig.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && (state.walk || state.sel)) { if (state.walk) stop(); else select(null); }
+      else if (state.walk && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); go(e.key === 'ArrowRight' ? 1 : -1); }
+    });
+    window.addEventListener('beforeprint', function () { stop(true); state.sel = null; state.hover = null; paint(); fill(); });
+
+    // export: a standalone copy of the drawing, nothing lit, with the page's current colours written into it
+    function snapshot() {
+      var keep = { sel: state.sel, hover: state.hover, walk: state.walk };
+      root.classList.add('dg-still'); // no transitions, so the colours read back are the final ones
+      state.sel = state.hover = state.walk = null;
+      paint();
+      var clone = root.cloneNode(true), live = root.querySelectorAll('*'), copies = clone.querySelectorAll('*');
+      var PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linejoin', 'paint-order', 'opacity', 'font-family', 'font-size', 'font-weight'];
+      Array.prototype.forEach.call(live, function (el, i) {
+        var cs = getComputedStyle(el), c = copies[i];
+        ['class', 'tabindex', 'role', 'aria-pressed', 'aria-label'].forEach(function (a) { c.removeAttribute(a); });
+        c.setAttribute('style', PROPS.map(function (p) { return p + ':' + cs.getPropertyValue(p); }).join(';'));
+      });
+      var bg = getComputedStyle(stage).backgroundColor;
+      state.sel = keep.sel; state.hover = keep.hover; state.walk = keep.walk;
+      paint();
+      getComputedStyle(root).opacity; // settle the restored state before transitions come back, so nothing fades
+      root.classList.remove('dg-still');
+      ['class', 'style', 'role', 'aria-label'].forEach(function (a) { clone.removeAttribute(a); });
+      clone.setAttribute('xmlns', NS);
+      var back = document.createElementNS(NS, 'rect');
+      back.setAttribute('width', W); back.setAttribute('height', H); back.setAttribute('fill', bg);
+      clone.insertBefore(back, clone.firstChild);
+      if (cap) { var t = document.createElementNS(NS, 'title'); t.textContent = cap.textContent.trim(); clone.insertBefore(t, clone.firstChild); }
+      return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+    }
+    function toPng() { // drawn at twice the size, so it stays sharp when pasted
+      return new Promise(function (ok, fail) {
+        var img = new Image(), url = URL.createObjectURL(new Blob([snapshot()], { type: 'image/svg+xml' }));
+        img.onload = function () {
+          var c = document.createElement('canvas');
+          c.width = W * 2; c.height = H * 2;
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          c.toBlob(function (b) { if (b) ok(b); else fail(); }, 'image/png');
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); fail(); };
+        img.src = url;
+      });
+    }
+    var inArtifact = !!(window.claude && typeof window.claude.use === 'function'), file = fig.id || 'diagram';
+    function saveAs(name, data) {
+      if (inArtifact) { // the artifact frame blocks <a download>; the downloads capability asks the viewer to confirm
+        return window.claude.use('downloads').then(function (dl) { if (!dl) throw { code: 'unavailable' }; return dl.save({ filename: name, data: data }); });
+      }
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(data);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      return Promise.resolve();
+    }
+    function flash(btn, text) {
+      if (!btn.restLabel) btn.restLabel = btn.textContent;
+      btn.textContent = text;
+      clearTimeout(btn.flashTimer);
+      btn.flashTimer = setTimeout(function () { btn.textContent = btn.restLabel; }, 2200);
+    }
+    function failed(btn) {
+      return function (e) { flash(btn, e && e.code === 'declined' ? 'Cancelled' : e && e.code === 'rate_limited' ? 'Busy: try again' : 'Not available here'); };
+    }
+    savePng.addEventListener('click', function () { toPng().then(function (b) { return saveAs(file + '.png', b); }).then(function () { if (inArtifact) flash(savePng, 'Saved'); }, failed(savePng)); });
+    saveSvg.addEventListener('click', function () { saveAs(file + '.svg', new Blob([snapshot()], { type: 'image/svg+xml' })).then(function () { if (inArtifact) flash(saveSvg, 'Saved'); }, failed(saveSvg)); });
+    copyImg.hidden = !(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+    copyImg.addEventListener('click', function () {
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': toPng() })]).then(function () { flash(copyImg, 'Copied'); }, function () { flash(copyImg, 'Copy failed: use Save PNG'); });
+    });
+    if (inArtifact) window.claude.use('downloads').then(function (dl) { if (!dl) savePng.hidden = saveSvg.hidden = true; }); // capability not declared
+
+    paint(); fill();
+    fig.classList.add('is-live');
+  });
 })();
 </script>
 </body>

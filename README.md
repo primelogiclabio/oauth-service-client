@@ -10,10 +10,10 @@ The library comes in two flavors with the same API. Pick the one for the Java ve
 
 | Your app runs on | Version | Built for | Brings along |
 |---|---|---|---|
-| Java 21 or later | `1.1.0` | Java 21 | Caffeine 3 |
-| Java 8 to 20 | `1.1.0-jdk8` | Java 8 | Caffeine 2.9 |
+| Java 21 or later | `1.1.0` | Java 21 | Caffeine 3.3.1 |
+| Java 8 to 20 | `1.1.0-jdk8` | Java 8 | Caffeine 2.9.3 |
 
-Versions from 1.1.0 on are published to `https://repo.primelogiclab.io/releases`, which needs no login; 1.0.0 is on Maven Central only.
+Versions from 1.1.0 on are published to `https://repo.primelogiclab.io/releases` ([the library's page there](https://repo.primelogiclab.io/#/releases/io/primelogiclab/oauth-service-client)), which needs no login; 1.0.0 is on [Maven Central](https://central.sonatype.com/artifact/io.primelogiclab/oauth-service-client/1.0.0) only. Caffeine and the two annotation libraries it brings along come from Maven Central: [the guide's Dependencies section](docs/guide.md#dependencies) lists them for each flavor, with links.
 
 Maven:
 

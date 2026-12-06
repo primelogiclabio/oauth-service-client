@@ -1,6 +1,6 @@
 # Calling OAuth-protected APIs with oauth-service-client
 
-*Guide · oauth-service-client 1.1.0 · Java 8 and Java 21+ · Updated 29 November 2026*
+*Guide · oauth-service-client 1.1.0 · Java 8 and Java 21+ · Updated 6 December 2026*
 
 This guide is for Java developers whose backend calls OAuth-protected APIs such as DocuSign, Salesforce, Jira,
 Microsoft Graph or Okta, with no user at the keyboard. It covers adding the library, describing each service once,
@@ -22,18 +22,19 @@ making calls, handling answers and errors, and setting up eight common services.
 
 1. [What you need](#what-you-need)
 2. [Which version](#which-version)
-3. [Quick start](#quick-start)
-4. [Describing a service](#describing-a-service)
-5. [Grants and client authentication](#grants-and-client-authentication)
-6. [Making calls](#making-calls)
-7. [Answers and errors](#answers-and-errors)
-8. [Tokens and the cache](#tokens-and-the-cache)
-9. [Timeouts, retries and limits](#timeouts-retries-and-limits)
-10. [Security](#security)
-11. [Service by service](#service-by-service)
-12. [Testing your app](#testing-your-app)
-13. [Versions](#versions)
-14. [References](#references)
+3. [Dependencies](#dependencies)
+4. [Quick start](#quick-start)
+5. [Describing a service](#describing-a-service)
+6. [Grants and client authentication](#grants-and-client-authentication)
+7. [Making calls](#making-calls)
+8. [Answers and errors](#answers-and-errors)
+9. [Tokens and the cache](#tokens-and-the-cache)
+10. [Timeouts, retries and limits](#timeouts-retries-and-limits)
+11. [Security](#security)
+12. [Service by service](#service-by-service)
+13. [Testing your app](#testing-your-app)
+14. [Versions](#versions)
+15. [References](#references)
 
 ---
 
@@ -42,7 +43,9 @@ making calls, handling answers and errors, and setting up eight common services.
 - **Java 8 or newer.** Use `1.1.0` on Java 21 and newer, and `1.1.0-jdk8` on Java 8 to 20. Calls with the PATCH method
   need Java 11 or newer.
 - **Maven or Gradle.** The library is published to `https://repo.primelogiclab.io/releases`, which anyone can read
-  without signing in. Its one dependency, Caffeine, comes from Maven Central.
+  without signing in. [Its page there](https://repo.primelogiclab.io/#/releases/io/primelogiclab/oauth-service-client)
+  lists both flavors, with a snippet to copy for Maven or Gradle. Its one dependency, Caffeine, and the two annotation libraries Caffeine brings along come from
+  Maven Central (see [Dependencies](#dependencies)).
 - **An app registration at the service.** The service's admin console gives you a client ID and one of these:
   - a client secret;
   - a private key, RSA or EC, as a PEM file or in a keystore, with the public key or certificate uploaded to the
@@ -56,8 +59,8 @@ making calls, handling answers and errors, and setting up eight common services.
 
 | Your app runs on | Version | Built for | Brings along |
 | --- | --- | --- | --- |
-| Java 21 or later | `1.1.0` | Java 21 | Caffeine 3 |
-| Java 8 to 20 | `1.1.0-jdk8` | Java 8 | Caffeine 2.9 |
+| Java 21 or later | `1.1.0` | Java 21 | Caffeine 3.3.1 |
+| Java 8 to 20 | `1.1.0-jdk8` | Java 8 | Caffeine 2.9.3 |
 
 Both flavors are built from the same source and have the same API. The `-jdk8` flavor also runs on newer JDKs, but
 an app on Java 21 or newer should use `1.1.0`. When you update, keep the `-jdk8` suffix if you have it: a version
@@ -65,6 +68,51 @@ without it needs Java 21.
 
 PATCH is the only difference at run time. `HttpURLConnection` can't send it, so the library sends it with Java's
 `java.net.http` client, which exists from Java 11 on. On Java 8, a PATCH call fails with a clear error.
+
+## Dependencies
+
+oauth-service-client needs one library at run time, Caffeine, which keeps the token cache. Caffeine brings two small
+annotation libraries with it. Each flavor has its own set of three, and each version below links to its page on Maven
+Central:
+
+| Library | With `1.1.0` | With `1.1.0-jdk8` | License |
+| --- | --- | --- | --- |
+| Caffeine | [3.3.1](https://central.sonatype.com/artifact/com.github.ben-manes.caffeine/caffeine/3.3.1) | [2.9.3](https://central.sonatype.com/artifact/com.github.ben-manes.caffeine/caffeine/2.9.3) | Apache 2.0 |
+| JSpecify, from Caffeine | [1.0.1](https://central.sonatype.com/artifact/org.jspecify/jspecify/1.0.1) | Not used | Apache 2.0 |
+| Checker Framework annotations, from Caffeine | Not used | [3.19.0](https://central.sonatype.com/artifact/org.checkerframework/checker-qual/3.19.0) | MIT |
+| Error Prone annotations, from Caffeine | [2.50.0](https://central.sonatype.com/artifact/com.google.errorprone/error_prone_annotations/2.50.0) | [2.10.0](https://central.sonatype.com/artifact/com.google.errorprone/error_prone_annotations/2.10.0) | Apache 2.0 |
+
+Their Maven coordinates, for a mirror or an allow list:
+
+```text
+# 1.1.0 (Java 21 or later)
+com.github.ben-manes.caffeine:caffeine:3.3.1
+org.jspecify:jspecify:1.0.1
+com.google.errorprone:error_prone_annotations:2.50.0
+
+# 1.1.0-jdk8 (Java 8 to 20)
+com.github.ben-manes.caffeine:caffeine:2.9.3
+org.checkerframework:checker-qual:3.19.0
+com.google.errorprone:error_prone_annotations:2.10.0
+```
+
+All three come from Maven Central, not from `https://repo.primelogiclab.io/releases`, which holds only
+oauth-service-client itself. How they reach your build:
+
+- **Maven** fetches them by itself: it looks in Maven Central by default, so the quick start's `pom.xml` adds only the
+  primelogiclab repository.
+- **Gradle** fetches them through `mavenCentral()`, which the quick start's `repositories` block lists first. Keep it
+  there.
+- **A company mirror** (Nexus, Artifactory and the like) that proxies Maven Central serves them as it is. A mirror that
+  holds only approved artifacts needs your flavor's three added, as well as oauth-service-client.
+- **No build tool:** put four jars on the classpath, oauth-service-client and your flavor's three. Download them from
+  the pages linked above, or straight from `https://repo1.maven.org/maven2/` under the group and artifact path, for
+  example `com/github/ben-manes/caffeine/caffeine/3.3.1/caffeine-3.3.1.jar`.
+
+If your app already uses Caffeine, your build picks one Caffeine version for both. The library is built and tested
+with the versions above. Caffeine 2.9 is the last line that runs on Java 8, which is why the `-jdk8` flavor stays on
+it. To see which versions your build picked, run `mvn dependency:tree`, or
+`gradle dependencies --configuration runtimeClasspath` (with your project's Gradle wrapper if it has one).
 
 ## Quick start
 
@@ -715,8 +763,8 @@ one tenant's certificate are never reused for another tenant's calls.
 
 | Version | Java 21+ | Java 8 to 20 | Published to |
 | --- | --- | --- | --- |
-| 1.1.0 | `1.1.0` | `1.1.0-jdk8` | `https://repo.primelogiclab.io/releases` |
-| 1.0.0 | `1.0.0` | `1.0.0-jdk8` | Maven Central |
+| 1.1.0 | `1.1.0` | `1.1.0-jdk8` | [repo.primelogiclab.io](https://repo.primelogiclab.io/#/releases/io/primelogiclab/oauth-service-client) |
+| 1.0.0 | `1.0.0` | `1.0.0-jdk8` | [Maven Central](https://central.sonatype.com/artifact/io.primelogiclab/oauth-service-client/1.0.0) |
 
 1.1.0 added metadata discovery (`issuer`, `metadataUrl`), PS256 signing, the wait after failed token requests,
 connection reuse and the settable per-host limit. Versions follow Semantic Versioning: from 1.0.0 on, a change that
@@ -740,7 +788,9 @@ limitations:
   vendor needs, with sources.
 - [Changelog](https://github.com/primelogiclabio/oauth-service-client/blob/main/CHANGELOG.md): each version's changes
   and known limitations.
-- Artifacts: `https://repo.primelogiclab.io/releases` (readable without signing in).
+- [oauth-service-client on repo.primelogiclab.io](https://repo.primelogiclab.io/#/releases/io/primelogiclab/oauth-service-client):
+  both flavors' jars, sources, javadoc and signatures, readable without signing in. Builds use the repository root,
+  `https://repo.primelogiclab.io/releases`.
 
 **Standards**
 
@@ -774,4 +824,10 @@ limitations:
 
 **Libraries**
 
-- [Caffeine](https://github.com/ben-manes/caffeine), the cache library oauth-service-client builds on.
+- [Caffeine](https://github.com/ben-manes/caffeine), the cache library oauth-service-client builds on. Its jars on
+  Maven Central: [3.3.1](https://central.sonatype.com/artifact/com.github.ben-manes.caffeine/caffeine/3.3.1) for
+  `1.1.0`, [2.9.3](https://central.sonatype.com/artifact/com.github.ben-manes.caffeine/caffeine/2.9.3) for
+  `1.1.0-jdk8`.
+- [JSpecify](https://jspecify.dev/), the [Checker Framework](https://checkerframework.org/) and
+  [Error Prone](https://errorprone.info/): the annotation libraries Caffeine brings along.
+- [Maven Central](https://central.sonatype.com/): where Caffeine and the annotation libraries are published.
